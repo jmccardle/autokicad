@@ -1,0 +1,2 @@
+#!/bin/bash
+exec "${KICAD_APPIMAGE:-$HOME/.appimage/kicad-10.0.0-x86_64.AppImage}" kicad-cli "$@"

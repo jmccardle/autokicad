@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "kicad": {
+      "type": "stdio",
+      "command": "venv/bin/python",
+      "args": ["-m", "autokicad.mcp_server"]
+    }
+  }
+}
