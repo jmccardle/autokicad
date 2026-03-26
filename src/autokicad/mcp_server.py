@@ -4,7 +4,11 @@ Exposes tools over stdio for PCB manipulation (live via IPC API)
 and schematic editing (file-based via kicad-sch-api).
 """
 
+import fnmatch
+import glob
+import json
 import logging
+import math
 import subprocess
 import tempfile
 from pathlib import Path
@@ -15,6 +19,128 @@ from . import pcb_client, sch_client, kicad_cli
 from .manual import lookup as manual_lookup
 
 logger = logging.getLogger(__name__)
+
+
+def _patch_symbol_cache_for_kicad10():
+    """Patch kicad-sch-api symbol cache to handle KiCAD 10's kicad_symdir format.
+
+    KiCAD 10 stores symbols as individual .kicad_sym files inside
+    LibraryName.kicad_symdir/ directories, but kicad-sch-api indexes by
+    filename stem (e.g., "DW01A") instead of the parent directory name
+    (e.g., "Battery_Management").  This patch intercepts symbol lookups so
+    that standard lib_ids like "Battery_Management:DW01A" resolve correctly.
+
+    Also patches symbol inheritance resolution: when a symbol "extends"
+    another (e.g., Pico_W extends Pico), the parent is in a sibling file
+    inside the same kicad_symdir, not inside the child's file.
+    """
+    from kicad_sch_api.library.cache import get_symbol_cache
+
+    # Locate the KiCAD 10 AppImage symbol directory
+    candidates = glob.glob("/tmp/.mount_kicad*/share/kicad/symbols")
+    if not candidates:
+        logger.debug("No KiCAD 10 AppImage symbol directory found; skipping patch")
+        return
+
+    sym_dir = Path(candidates[0])
+
+    # Build index: library_name -> kicad_symdir Path
+    symdir_index: dict[str, Path] = {}
+    for d in sym_dir.iterdir():
+        if d.is_dir() and d.suffix == ".kicad_symdir":
+            symdir_index[d.stem] = d
+
+    if not symdir_index:
+        return
+
+    logger.info(
+        "Patched symbol cache for KiCAD 10 kicad_symdir format "
+        f"({len(symdir_index)} libraries in {sym_dir})"
+    )
+
+    cache = get_symbol_cache()
+    original_load = cache._load_symbol
+    original_resolve_extends = cache._resolve_extends_relationship
+
+    def _patched_resolve_extends(child_symbol_data, parent_name, library_path, library_name):
+        """Resolve extends by looking in sibling files within kicad_symdir."""
+        # Try original first (works when parent is in same file — old format)
+        result = original_resolve_extends(
+            child_symbol_data, parent_name, library_path, library_name
+        )
+        if result is not None:
+            return result
+
+        # Look for parent in the same kicad_symdir directory
+        parent_dir = library_path.parent
+        if parent_dir.suffix == ".kicad_symdir":
+            parent_file = parent_dir / f"{parent_name}.kicad_sym"
+            if parent_file.exists():
+                return original_resolve_extends(
+                    child_symbol_data, parent_name, parent_file, library_name
+                )
+        return None
+
+    def _patched_load_symbol(lib_id: str):
+        result = original_load(lib_id)
+        if result is not None:
+            return result
+
+        # Fallback: resolve via kicad_symdir directory structure
+        if ":" not in lib_id:
+            return None
+        library_name, symbol_name = lib_id.split(":", 1)
+        symdir = symdir_index.get(library_name)
+        if symdir is None:
+            return None
+        sym_file = symdir / f"{symbol_name}.kicad_sym"
+        if not sym_file.exists():
+            return None
+        return cache._load_symbol_from_library(sym_file, lib_id)
+
+    cache._load_symbol = _patched_load_symbol
+    cache._resolve_extends_relationship = _patched_resolve_extends
+
+
+_patch_symbol_cache_for_kicad10()
+
+
+# ── Text justify patch ──
+# kicad-sch-api's Text dataclass lacks justify fields, but the KiCAD
+# S-expression format supports (justify left top) inside (effects ...).
+# We store overrides keyed by text UUID and inject them during serialization.
+
+_text_justify: dict[str, dict[str, str]] = {}   # uuid → {justify_h, justify_v}
+
+
+def _patch_text_serializer():
+    """Patch kicad-sch-api's text serializer to emit justify directives."""
+    import sexpdata
+    from kicad_sch_api.parsers.elements.text_parser import TextParser
+
+    original = TextParser._text_to_sexp
+
+    def _patched_text_to_sexp(self, text_data):
+        sexp = original(self, text_data)
+        override = _text_justify.get(text_data.get("uuid", ""))
+        if override:
+            justify = [sexpdata.Symbol("justify")]
+            if override.get("justify_h"):
+                justify.append(sexpdata.Symbol(override["justify_h"]))
+            if override.get("justify_v"):
+                justify.append(sexpdata.Symbol(override["justify_v"]))
+            # Append to the (effects ...) list
+            for item in sexp:
+                if (isinstance(item, list) and item
+                        and item[0] == sexpdata.Symbol("effects")):
+                    item.append(justify)
+                    break
+        return sexp
+
+    TextParser._text_to_sexp = _patched_text_to_sexp
+
+
+_patch_text_serializer()
 
 mcp = FastMCP(
     "KiCAD Copilot",
@@ -31,6 +157,38 @@ mcp = FastMCP(
 
 
 # ── Helpers ──
+
+def _find_kicad_lib_base() -> Path | None:
+    """Find KiCAD 10 AppImage library base directory."""
+    candidates = glob.glob("/tmp/.mount_kicad*/share/kicad")
+    return Path(candidates[0]) if candidates else None
+
+
+def _find_footprint_base() -> Path:
+    """Find KiCAD footprint library directory, or raise."""
+    base = _find_kicad_lib_base()
+    if base is None:
+        raise RuntimeError(
+            "KiCAD 10 AppImage not mounted — no /tmp/.mount_kicad* found."
+        )
+    fp_dir = base / "footprints"
+    if not fp_dir.is_dir():
+        raise RuntimeError(f"Footprint directory not found: {fp_dir}")
+    return fp_dir
+
+
+def _find_symbol_base() -> Path:
+    """Find KiCAD symbol library directory, or raise."""
+    base = _find_kicad_lib_base()
+    if base is None:
+        raise RuntimeError(
+            "KiCAD 10 AppImage not mounted — no /tmp/.mount_kicad* found."
+        )
+    sym_dir = base / "symbols"
+    if not sym_dir.is_dir():
+        raise RuntimeError(f"Symbol directory not found: {sym_dir}")
+    return sym_dir
+
 
 def _nm_to_mm(nm: int | float) -> float:
     return nm / 1_000_000
@@ -356,6 +514,114 @@ def move_footprint(reference: str, x_mm: float, y_mm: float, orientation_deg: fl
 
 
 @mcp.tool()
+def batch_move_footprints(moves: str) -> list[dict]:
+    """Move multiple footprints in one call.
+
+    Much faster than calling move_footprint repeatedly — all moves are
+    applied in a single commit.
+
+    Args:
+        moves: JSON array of moves. Each element is an object with:
+               reference (str), x_mm (float), y_mm (float),
+               orientation_deg (float, optional).
+               Example: [{"reference": "R1", "x_mm": 100, "y_mm": 50},
+                         {"reference": "C1", "x_mm": 105, "y_mm": 50, "orientation_deg": 90}]
+    """
+    board = pcb_client.get_board()
+    from kipy.geometry import Vector2, Angle
+
+    move_list = json.loads(moves) if isinstance(moves, str) else moves
+
+    # Build reference lookup
+    footprints = board.get_footprints()
+    fp_map = {}
+    for fp in footprints:
+        ref = _field_text(fp.reference_field)
+        fp_map[ref] = fp
+
+    results = []
+    targets = []
+    missing = []
+
+    for m in move_list:
+        ref = m["reference"]
+        fp = fp_map.get(ref)
+        if fp is None:
+            missing.append(ref)
+            continue
+
+        fp.position = Vector2.from_xy_mm(m["x_mm"], m["y_mm"])
+        if "orientation_deg" in m and m["orientation_deg"] is not None:
+            fp.orientation = Angle.from_degrees(m["orientation_deg"])
+
+        targets.append(fp)
+        results.append({
+            "reference": ref,
+            "position_mm": [m["x_mm"], m["y_mm"]],
+            "orientation_deg": m.get("orientation_deg"),
+        })
+
+    if missing:
+        raise ValueError(
+            f"Footprints not found: {missing}. "
+            f"Available: {sorted(fp_map.keys())}"
+        )
+
+    commit = board.begin_commit()
+    board.update_items(*targets)
+    board.push_commit(commit, f"Batch move {len(targets)} footprints")
+
+    return results
+
+
+@mcp.tool()
+def flip_footprint(reference: str) -> dict:
+    """Flip a footprint to the other side of the board (F.Cu ↔ B.Cu).
+
+    Args:
+        reference: Component reference designator (e.g., "U1", "J1").
+    """
+    board = pcb_client.get_board()
+    footprints = board.get_footprints()
+
+    target = None
+    for fp in footprints:
+        if _field_text(fp.reference_field) == reference:
+            target = fp
+            break
+
+    if target is None:
+        available = [_field_text(fp.reference_field) for fp in footprints]
+        raise ValueError(
+            f"Footprint '{reference}' not found. "
+            f"Available: {sorted(set(available))}"
+        )
+
+    old_layer = _layer_name(board, target.layer)
+    fcu = _layer_id("F.Cu")
+    bcu = _layer_id("B.Cu")
+
+    if target.layer == fcu:
+        target.layer = bcu
+    elif target.layer == bcu:
+        target.layer = fcu
+    else:
+        raise ValueError(
+            f"Footprint '{reference}' is on {old_layer}, "
+            "not F.Cu or B.Cu — cannot flip."
+        )
+
+    target.is_flipped = not getattr(target, "is_flipped", False)
+
+    commit = board.begin_commit()
+    board.update_items(target)
+    board.push_commit(commit, f"Flip {reference} to {'B.Cu' if old_layer == 'F.Cu' else 'F.Cu'}")
+
+    new_layer = _layer_name(board, target.layer)
+    return {"reference": reference, "old_layer": old_layer, "new_layer": new_layer}
+
+
+@mcp.tool()
 def create_track(
     start_x_mm: float, start_y_mm: float,
     end_x_mm: float, end_y_mm: float,
@@ -568,7 +834,7 @@ def add_component(
     """
     sch = sch_client.get_current()
     comp = sch.components.add(lib_id, reference=reference, value=value,
-                               at=(x_mm, y_mm), rotation=rotation)
+                               position=(x_mm, y_mm), rotation=rotation)
     pins = sch.list_component_pins(reference)
     return {
         "reference": reference,
@@ -621,8 +887,70 @@ def add_label(text: str, x_mm: float, y_mm: float) -> dict:
         y_mm: Y position in mm.
     """
     sch = sch_client.get_current()
-    sch.add_label(text, at=(x_mm, y_mm))
+    sch.add_label(text, position=(x_mm, y_mm))
     return {"text": text, "position_mm": [x_mm, y_mm]}
+
+
+@mcp.tool()
+def assign_footprint(reference: str, footprint_lib_id: str) -> dict:
+    """Assign a footprint to a schematic component.
+
+    Args:
+        reference: Component reference designator (e.g., "R1", "U1").
+        footprint_lib_id: Footprint library ID
+                          (e.g., "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder").
+    """
+    sch = sch_client.get_current()
+    comp = sch.components.get(reference)
+    if comp is None:
+        available = [c.reference for c in sch.components]
+        raise ValueError(
+            f"Component '{reference}' not found. Available: {sorted(available)}"
+        )
+    previous = comp.footprint
+    comp.footprint = footprint_lib_id
+    return {
+        "reference": reference,
+        "footprint": footprint_lib_id,
+        "previous_footprint": previous,
+    }
+
+
+@mcp.tool()
+def batch_assign_footprints(assignments: str) -> list[dict]:
+    """Assign footprints to multiple schematic components in one call.
+
+    Args:
+        assignments: JSON object mapping reference to footprint lib ID.
+                     Example: {"R1": "Resistor_SMD:R_0805_2012Metric",
+                               "C1": "Capacitor_SMD:C_0805_2012Metric"}
+    """
+    sch = sch_client.get_current()
+    mapping = json.loads(assignments) if isinstance(assignments, str) else assignments
+
+    # Validate all references exist
+    missing = []
+    for ref in mapping:
+        if sch.components.get(ref) is None:
+            missing.append(ref)
+    if missing:
+        available = [c.reference for c in sch.components]
+        raise ValueError(
+            f"Components not found: {missing}. Available: {sorted(available)}"
+        )
+
+    results = []
+    for ref, fp in mapping.items():
+        comp = sch.components.get(ref)
+        previous = comp.footprint
+        comp.footprint = fp
+        results.append({
+            "reference": ref,
+            "footprint": fp,
+            "previous_footprint": previous,
+        })
+
+    return results
 
 
 @mcp.tool()
@@ -640,6 +968,445 @@ def save_schematic(path: str | None = None) -> str:
         f"Schematic saved to {saved_path}. "
         "Reminder: reload in eeschema to see changes (File > Revert)."
     )
+
+
+# ── Layout helpers ──
+
+def _exit_direction_from_pin_rotation(pin_rotation):
+    """Convert KiCAD pin rotation (degrees) to wire exit direction.
+
+    In KiCAD, pin rotation indicates which direction the pin line extends
+    from the connection point INTO the symbol body:
+        0°   → pin enters body rightward  → wire exits LEFT  (-1, 0)
+        90°  → pin enters body upward     → wire exits DOWN  ( 0, 1)
+        180° → pin enters body leftward   → wire exits RIGHT ( 1, 0)
+        270° → pin enters body downward   → wire exits UP    ( 0,-1)
+    """
+    r = round(pin_rotation) % 360
+    if r == 0:    return (-1, 0)
+    if r == 90:   return (0, 1)
+    if r == 180:  return (1, 0)
+    if r == 270:  return (0, -1)
+    # Non-cardinal angle: snap to nearest
+    rad = math.radians(r)
+    return (-round(math.cos(rad)), round(math.sin(rad)))
+
+
+def _pin_exit_direction(pin_x, pin_y, center_x, center_y):
+    """Fallback: guess exit direction from pin position relative to center.
+
+    Only used when pin rotation data is unavailable.  Fails on tall
+    components where all pins are on left/right — top/bottom pins get
+    misclassified as vertical exits.
+    """
+    dx = pin_x - center_x
+    dy = pin_y - center_y
+    if abs(dx) < 0.1 and abs(dy) < 0.1:
+        return (0, 1)          # dead-center pin (e.g., exposed pad) → down
+    if abs(dx) >= abs(dy):
+        return (1, 0) if dx > 0 else (-1, 0)
+    return (0, 1) if dy > 0 else (0, -1)
+
+
+def _label_rotation_for_exit(exit_dir):
+    """KiCAD label rotation so the flag faces the wire and text reads away.
+
+    Label rotation 0 → connection on left, text extends right.
+    """
+    ex, ey = exit_dir
+    if ex < 0:  return 180   # wire left  → label extends left
+    if ex > 0:  return 0     # wire right → label extends right
+    if ey < 0:  return 90    # wire up    → label extends up
+    return 270               # wire down  → label extends down
+
+
+_LABEL_CHAR_WIDTH = 1.1   # mm per character at 1.27 mm font
+_LABEL_HEIGHT     = 2.0   # approximate label height in mm
+
+
+def _get_pin_info_map(sch, reference):
+    """Get pin rotation data for a component.
+
+    Returns dict mapping pin_number → (Point, rotation_degrees), or empty
+    dict if rotation data is unavailable.
+    """
+    from kicad_sch_api.core.pin_utils import get_component_pin_info
+
+    component = sch._wire_manager._components.get(reference)
+    if component is None:
+        return {}
+
+    result = {}
+    # Collect all pin numbers from list_component_pins
+    for pin_num, _ in sch.list_component_pins(reference):
+        info = get_component_pin_info(component, str(pin_num))
+        if info is not None:
+            result[str(pin_num)] = info
+    return result
+
+
+def _compute_block_layout(sch, reference, center_x, center_y,
+                           pin_nets, margin):
+    """Compute wire stubs, labels, and bounding box for a placed component."""
+    pins = sch.list_component_pins(reference)
+    pin_info = _get_pin_info_map(sch, reference)
+
+    items = []
+    # Start bbox from pin positions (approximates symbol body)
+    xs = [p.x for _, p in pins]
+    ys = [p.y for _, p in pins]
+    bbox = {
+        "x_min": min(xs) if xs else center_x,
+        "y_min": min(ys) if ys else center_y,
+        "x_max": max(xs) if xs else center_x,
+        "y_max": max(ys) if ys else center_y,
+    }
+
+    for pin_num, pin_pt in pins:
+        net = pin_nets.get(str(pin_num))
+        if not net:
+            continue
+
+        # Use pin rotation data if available, fall back to geometric heuristic
+        info = pin_info.get(str(pin_num))
+        if info is not None:
+            _, pin_rotation = info
+            ex, ey = _exit_direction_from_pin_rotation(pin_rotation)
+        else:
+            ex, ey = _pin_exit_direction(pin_pt.x, pin_pt.y, center_x, center_y)
+
+        wire_end = (pin_pt.x + ex * margin, pin_pt.y + ey * margin)
+        label_rot = _label_rotation_for_exit((ex, ey))
+
+        # Estimate label text extent for bounding box
+        text_len = len(net) * _LABEL_CHAR_WIDTH
+        if ex != 0:                                # horizontal
+            lbl_end_x = wire_end[0] + ex * text_len
+            lbl_end_y = wire_end[1]
+        else:                                      # vertical
+            lbl_end_x = wire_end[0]
+            lbl_end_y = wire_end[1] + ey * text_len
+
+        for px, py in [(pin_pt.x, pin_pt.y), wire_end, (lbl_end_x, lbl_end_y)]:
+            bbox["x_min"] = min(bbox["x_min"], px)
+            bbox["y_min"] = min(bbox["y_min"], py)
+            bbox["x_max"] = max(bbox["x_max"], px)
+            bbox["y_max"] = max(bbox["y_max"], py)
+
+        items.append({
+            "pin": str(pin_num),
+            "net": net,
+            "pin_pos": (pin_pt.x, pin_pt.y),
+            "wire_end": wire_end,
+            "label_rot": label_rot,
+        })
+
+    # Round bbox outward to grid
+    bbox["x_min"] = math.floor(bbox["x_min"] / 1.27) * 1.27
+    bbox["y_min"] = math.floor(bbox["y_min"] / 1.27) * 1.27
+    bbox["x_max"] = math.ceil(bbox["x_max"] / 1.27) * 1.27
+    bbox["y_max"] = math.ceil(bbox["y_max"] / 1.27) * 1.27
+
+    return items, bbox
+
+
+@mcp.tool()
+def place_symbol_block(
+    lib_id: str,
+    reference: str,
+    value: str = "",
+    x_mm: float = 100.0,
+    y_mm: float = 100.0,
+    pin_nets: str = "{}",
+    label_margin_mm: float = 7.0,
+    rotation: float = 0,
+) -> dict:
+    """Place a component with readable net labels on wire stubs.
+
+    Each connected pin gets a short wire extending away from the symbol
+    body, with a net label at the end.  Returns the bounding box so the
+    caller can place the next block without overlap.
+
+    Args:
+        lib_id: Symbol library ID (e.g., "Device:R").
+        reference: Reference designator (e.g., "U1").
+        value: Component value.
+        x_mm: X centre position in mm.
+        y_mm: Y centre position in mm.
+        pin_nets: JSON object mapping pin numbers to net names.
+                  Pins not listed are left unconnected.
+                  Example: {"1": "VCC", "2": "GND", "6": "I2C0_SDA"}
+        label_margin_mm: Wire stub length (mm) between pin and label.
+        rotation: Component rotation in degrees (0, 90, 180, 270).
+    """
+    sch = sch_client.get_current()
+
+    nets = json.loads(pin_nets) if isinstance(pin_nets, str) else pin_nets
+
+    # Place the component
+    sch.components.add(lib_id, reference=reference, value=value,
+                       position=(x_mm, y_mm), rotation=rotation)
+
+    # Compute layout
+    items, bbox = _compute_block_layout(
+        sch, reference, x_mm, y_mm, nets, label_margin_mm)
+
+    # Draw wire stubs and labels
+    for it in items:
+        sch.add_wire(start=it["pin_pos"], end=it["wire_end"])
+        sch.add_label(it["net"], position=it["wire_end"],
+                      rotation=it["label_rot"])
+
+    return {
+        "reference": reference,
+        "lib_id": lib_id,
+        "position_mm": [x_mm, y_mm],
+        "connected_pins": len(items),
+        "bounding_box": bbox,
+    }
+
+
+@mcp.tool()
+def add_schematic_box(
+    title: str,
+    x_mm: float,
+    y_mm: float,
+    width_mm: float,
+    height_mm: float,
+    color: str = "grey",
+) -> dict:
+    """Draw a dashed rectangle with a title for subsystem grouping.
+
+    Args:
+        title: Section title (e.g., "Power Management").
+        x_mm: Top-left X in mm.
+        y_mm: Top-left Y in mm.
+        width_mm: Box width in mm.
+        height_mm: Box height in mm.
+        color: Stroke color name (grey, red, blue, green, purple, orange).
+    """
+    sch = sch_client.get_current()
+
+    palette = {
+        "grey":   (128, 128, 128, 0.8),
+        "red":    (200,  50,  50, 0.8),
+        "blue":   ( 50,  50, 200, 0.8),
+        "green":  ( 50, 150,  50, 0.8),
+        "purple": (140,  50, 180, 0.8),
+        "orange": (220, 130,  20, 0.8),
+    }
+    rgba = palette.get(color, palette["grey"])
+
+    sch.add_rectangle(
+        start=(x_mm, y_mm),
+        end=(x_mm + width_mm, y_mm + height_mm),
+        stroke_width=0.254,
+        stroke_type="dash",
+        stroke_color=rgba,
+        fill_type="none",
+    )
+    text_uuid = sch.add_text(
+        title,
+        position=(x_mm + 1.5, y_mm + 1.5),
+        size=2.0,
+        bold=True,
+        color=rgba,
+    )
+    _text_justify[text_uuid] = {"justify_h": "left", "justify_v": "top"}
+    return {
+        "title": title,
+        "box_mm": [x_mm, y_mm, x_mm + width_mm, y_mm + height_mm],
+    }
+
+
+@mcp.tool()
+def add_note(
+    text: str,
+    x_mm: float,
+    y_mm: float,
+    size: float = 1.27,
+) -> dict:
+    """Add a text annotation to the schematic (not a net label).
+
+    Use for layout guidance, design notes, or placement instructions
+    that should be visible on the schematic but have no electrical effect.
+
+    Args:
+        text: Note content (e.g., "C1: place within 5mm of U2 pin 24").
+        x_mm: X position in mm.
+        y_mm: Y position in mm.
+        size: Font size in mm (default 1.27).
+    """
+    sch = sch_client.get_current()
+    text_uuid = sch.add_text(text, position=(x_mm, y_mm), size=size,
+                              italic=True, color=(100, 100, 100, 1.0))
+    _text_justify[text_uuid] = {"justify_h": "left", "justify_v": "top"}
+    return {"text": text, "position_mm": [x_mm, y_mm]}
+
+
+# ── Library Search ──
+
+@mcp.tool()
+def search_footprints(pattern: str, library: str | None = None) -> list[str]:
+    """Search KiCAD footprint libraries by glob pattern.
+
+    Returns matching footprint lib_ids (e.g., "Capacitor_SMD:C_0805_2012Metric").
+
+    Args:
+        pattern: Glob pattern to match footprint names
+                 (e.g., "C_0805*HandSolder", "*USB_C*", "SOT-23*").
+        library: Optional library name to restrict search
+                 (e.g., "Resistor_SMD", "Package_TO_SOT_SMD").
+    """
+    fp_dir = _find_footprint_base()
+    results = []
+
+    dirs = [fp_dir / f"{library}.pretty"] if library else sorted(fp_dir.iterdir())
+
+    for lib_dir in dirs:
+        if not lib_dir.is_dir() or not lib_dir.suffix == ".pretty":
+            continue
+        lib_name = lib_dir.stem
+        for mod_file in sorted(lib_dir.iterdir()):
+            if mod_file.suffix != ".kicad_mod":
+                continue
+            if fnmatch.fnmatch(mod_file.stem, pattern):
+                results.append(f"{lib_name}:{mod_file.stem}")
+                if len(results) >= 100:
+                    results.append("... (truncated at 100 results, narrow your pattern)")
+                    return results
+
+    return results
+
+
+@mcp.tool()
+def search_symbols(pattern: str, library: str | None = None) -> list[str]:
+    """Search KiCAD symbol libraries by glob pattern.
+
+    Returns matching symbol lib_ids (e.g., "Device:R", "Battery_Management:DW01A").
+
+    Args:
+        pattern: Glob pattern to match symbol names
+                 (e.g., "TP405*", "*Pico*", "DW01*").
+        library: Optional library name to restrict search
+                 (e.g., "Device", "Battery_Management").
+    """
+    sym_dir = _find_symbol_base()
+    results = []
+
+    dirs = [sym_dir / f"{library}.kicad_symdir"] if library else sorted(sym_dir.iterdir())
+
+    for lib_dir in dirs:
+        if not lib_dir.is_dir() or lib_dir.suffix != ".kicad_symdir":
+            continue
+        lib_name = lib_dir.stem
+        for sym_file in sorted(lib_dir.iterdir()):
+            if sym_file.suffix != ".kicad_sym":
+                continue
+            if fnmatch.fnmatch(sym_file.stem, pattern):
+                results.append(f"{lib_name}:{sym_file.stem}")
+                if len(results) >= 100:
+                    results.append("... (truncated at 100 results, narrow your pattern)")
+                    return results
+
+    return results
+
+
+@mcp.tool()
+def get_footprint_info(footprint_lib_id: str) -> dict:
+    """Get pad positions, names, and bounding box for a footprint.
+
+    Useful for understanding connector orientation before placement,
+    and verifying pad names match schematic pin numbers.
+
+    Args:
+        footprint_lib_id: Footprint library ID
+                          (e.g., "Connector_USB:USB_A_Molex_105057_Vertical").
+    """
+    import sexpdata
+
+    if ":" not in footprint_lib_id:
+        raise ValueError(
+            "Expected 'Library:Footprint' format "
+            f"(e.g., 'Resistor_SMD:R_0805_2012Metric'), got '{footprint_lib_id}'"
+        )
+    lib_name, fp_name = footprint_lib_id.split(":", 1)
+    fp_dir = _find_footprint_base()
+    fp_file = fp_dir / f"{lib_name}.pretty" / f"{fp_name}.kicad_mod"
+
+    if not fp_file.exists():
+        raise ValueError(
+            f"Footprint file not found: {fp_file}. "
+            f"Use search_footprints('{fp_name[:8]}*') to find alternatives."
+        )
+
+    raw = fp_file.read_text()
+    data = sexpdata.loads(raw)
+
+    pads = []
+    x_min = y_min = float("inf")
+    x_max = y_max = float("-inf")
+
+    for item in data:
+        if not isinstance(item, list) or not item:
+            continue
+        if item[0] != sexpdata.Symbol("pad"):
+            continue
+
+        pad_name = str(item[1]) if not isinstance(item[1], str) else item[1]
+        pad_type = str(item[2]) if len(item) > 2 else ""
+        pad_shape = str(item[3]) if len(item) > 3 else ""
+
+        px, py, pa = 0.0, 0.0, 0.0
+        sw, sh = 0.0, 0.0
+        layers = []
+
+        for sub in item[4:]:
+            if not isinstance(sub, list) or not sub:
+                continue
+            key = sub[0]
+            if key == sexpdata.Symbol("at"):
+                px = float(sub[1])
+                py = float(sub[2])
+                if len(sub) > 3:
+                    pa = float(sub[3])
+            elif key == sexpdata.Symbol("size"):
+                sw = float(sub[1])
+                sh = float(sub[2])
+            elif key == sexpdata.Symbol("layers"):
+                layers = [str(s) for s in sub[1:]]
+
+        # Update bounding box
+        x_min = min(x_min, px - sw / 2)
+        y_min = min(y_min, py - sh / 2)
+        x_max = max(x_max, px + sw / 2)
+        y_max = max(y_max, py + sh / 2)
+
+        pads.append({
+            "name": pad_name,
+            "type": pad_type,
+            "shape": pad_shape,
+            "position_mm": [round(px, 3), round(py, 3)],
+            "angle": pa,
+            "size_mm": [round(sw, 3), round(sh, 3)],
+            "layers": layers,
+        })
+
+    bbox = None
+    if pads:
+        bbox = {
+            "x_min": round(x_min, 3), "y_min": round(y_min, 3),
+            "x_max": round(x_max, 3), "y_max": round(y_max, 3),
+            "width": round(x_max - x_min, 3),
+            "height": round(y_max - y_min, 3),
+        }
+
+    return {
+        "footprint_lib_id": footprint_lib_id,
+        "pad_count": len(pads),
+        "pads": pads,
+        "bounding_box_mm": bbox,
+    }
 
 
 # ── Export & Validation ──

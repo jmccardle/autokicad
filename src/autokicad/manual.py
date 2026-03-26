@@ -3,8 +3,9 @@
 TOPICS = {
     "index": (
         "Available topics: units, pcb_layers, footprints, tracks, vias, zones, "
-        "nets, components, wiring, labels, drc, erc, export, "
-        "footprint_libraries, symbol_libraries, coordinate_system"
+        "nets, components, wiring, labels, schematic_layout, drc, erc, export, "
+        "footprint_libraries, symbol_libraries, coordinate_system, "
+        "workflow, batch_operations, library_search"
     ),
 
     "units": (
@@ -137,6 +138,80 @@ TOPICS = {
         "Common violations: unconnected pins, conflicting pin types,\n"
         "missing power flags, duplicate references.\n"
         "Use run_erc(sch_path) to check. Returns JSON report."
+    ),
+
+    "schematic_layout": (
+        "Preferred workflow for building schematics from specs:\n\n"
+        "1. place_symbol_block(lib_id, ref, value, x, y, pin_nets, margin)\n"
+        "   - Places component + wire stubs + net labels in one call\n"
+        "   - pin_nets is a JSON object: {\"1\": \"VCC\", \"2\": \"GND\", ...}\n"
+        "   - Returns bounding_box for collision-free placement of next block\n"
+        "   - Wire stubs auto-orient: left/right pins get horizontal stubs,\n"
+        "     top/bottom pins get vertical stubs\n"
+        "   - label_margin_mm (default 7) controls stub length\n\n"
+        "2. add_schematic_box(title, x, y, w, h, color)\n"
+        "   - Dashed rectangle + title for subsystem grouping\n"
+        "   - Use bounding_box from place_symbol_block with padding\n"
+        "   - Colors: grey, red, blue, green, purple, orange\n\n"
+        "3. add_note(text, x, y)\n"
+        "   - Grey italic text annotation (no electrical effect)\n"
+        "   - Use for PCB placement guidance: 'C1: near U2 pin 24'\n\n"
+        "Typical sequence:\n"
+        "  load_schematic → place_symbol_block (repeated) →\n"
+        "  add_schematic_box (per subsystem) → add_note → save_schematic"
+    ),
+
+    "workflow": (
+        "End-to-end PCB design workflow:\n\n"
+        "1. SCHEMATIC\n"
+        "   load_schematic → place_symbol_block (per component) →\n"
+        "   add_schematic_box (per subsystem) → add_note → save_schematic\n\n"
+        "2. FOOTPRINT ASSIGNMENT\n"
+        "   search_footprints('*pattern*') to find footprint names.\n"
+        "   batch_assign_footprints({'R1': 'Lib:FP', ...}) for bulk assignment.\n"
+        "   get_footprint_info('Lib:FP') to check pad layout/orientation.\n"
+        "   save_schematic() when done.\n\n"
+        "3. PCB IMPORT\n"
+        "   User runs 'Update PCB from Schematic' in KiCAD PCB editor.\n"
+        "   (Not yet automatable via MCP.)\n\n"
+        "4. PCB LAYOUT\n"
+        "   batch_move_footprints([...]) for coarse placement.\n"
+        "   flip_footprint(ref) for back-side components.\n"
+        "   render_pcb() to visualize.\n\n"
+        "5. ROUTING\n"
+        "   create_track / create_via for manual routing.\n"
+        "   Or export to Freerouting for autorouting.\n\n"
+        "6. VALIDATION\n"
+        "   run_drc() / run_erc() → fix violations → re-check.\n"
+        "   export_svg() for visual review."
+    ),
+
+    "batch_operations": (
+        "Batch tools for efficient bulk operations:\n\n"
+        "batch_move_footprints(moves_json)\n"
+        "  Move multiple footprints in one commit.\n"
+        "  moves_json: [{\"reference\": \"R1\", \"x_mm\": 100, \"y_mm\": 50,\n"
+        "                \"orientation_deg\": 90}, ...]\n\n"
+        "batch_assign_footprints(assignments_json)\n"
+        "  Assign footprints to multiple schematic components.\n"
+        "  assignments_json: {\"R1\": \"Resistor_SMD:R_0805...\", ...}\n\n"
+        "Use batch tools instead of repeated single calls — they are\n"
+        "significantly faster and produce cleaner undo history."
+    ),
+
+    "library_search": (
+        "Tools for finding symbols and footprints:\n\n"
+        "search_footprints(pattern, library?)\n"
+        "  Glob search across footprint libraries.\n"
+        "  Examples: '*0805*HandSolder', 'USB_C*', 'SOT-23*'\n"
+        "  Optional library filter: 'Resistor_SMD', 'Connector_USB'\n\n"
+        "search_symbols(pattern, library?)\n"
+        "  Glob search across symbol libraries.\n"
+        "  Examples: 'TP405*', '*Pico*', 'DW01*'\n\n"
+        "get_footprint_info(lib_id)\n"
+        "  Returns pad positions, names, sizes, and bounding box.\n"
+        "  Use to check connector orientation before placement,\n"
+        "  or verify pad names match schematic pin numbers."
     ),
 
     "export": (

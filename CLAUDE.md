@@ -28,11 +28,53 @@ in eeschema (File > Revert).
 - `kicad-cli` wrapper: `./kicad-cli`
 - MCP config: `.mcp.json` (auto-discovered by Claude Code)
 
-## MCP Tools (22)
+## MCP Tools (33)
 
 **PCB Inspection**: `get_board_state`, `get_footprints`, `get_nets`, `get_tracks`, `get_selection`, `render_pcb`
-**PCB Mutation**: `move_footprint`, `create_track`, `create_via`, `refill_zones`, `save_board`
+**PCB Mutation**: `move_footprint`, `batch_move_footprints`, `flip_footprint`, `create_track`, `create_via`, `refill_zones`, `save_board`
 **Schematic Inspection**: `load_schematic`, `get_schematic_state`, `list_component_pins`
-**Schematic Mutation**: `add_component`, `add_wire_between_pins`, `add_wire`, `add_label`, `save_schematic`
+**Schematic Mutation**: `add_component`, `add_wire_between_pins`, `add_wire`, `add_label`, `assign_footprint`, `batch_assign_footprints`, `save_schematic`
+**Schematic Layout**: `place_symbol_block`, `add_schematic_box`, `add_note`
+**Library Search**: `search_footprints`, `search_symbols`, `get_footprint_info`
 **Export/Validation**: `run_drc`, `run_erc`, `export_svg`
 **Reference**: `manual`
+
+## End-to-End Workflow
+
+1. **Schematic**: `load_schematic` → `place_symbol_block` (per component)
+   → `add_schematic_box` (per subsystem) → `add_note` → `save_schematic`
+2. **Footprints**: `search_footprints` to find names →
+   `batch_assign_footprints` → `save_schematic`
+3. **PCB Import**: User runs "Update PCB from Schematic" in KiCAD GUI
+4. **Layout**: `batch_move_footprints` for coarse placement →
+   `flip_footprint` for back-side parts → `render_pcb` to review
+5. **Routing**: `create_track`/`create_via` or Freerouting autorouter
+6. **Validation**: `run_drc`/`run_erc` → fix → re-check
+
+## Schematic Layout Style
+
+`place_symbol_block` places each component with wire stubs and net labels
+auto-arranged by pin exit direction (uses actual KiCAD pin rotation data).
+Returns bounding box for collision-free placement of subsequent blocks.
+
+`pin_nets` is a JSON object mapping pin numbers to net names.  Pins sharing
+the same net name across different blocks are automatically connected.
+
+## Batch Operations
+
+Prefer batch tools over repeated single calls:
+- `batch_move_footprints` — single commit for all moves, much faster
+- `batch_assign_footprints` — assign all footprints in one call
+
+## Library Search
+
+- `search_footprints("*0805*HandSolder")` → find footprint lib_ids
+- `search_symbols("TP405*")` → find symbol lib_ids
+- `get_footprint_info("Lib:FP")` → pad positions, bounding box, pad names
+
+## KiCAD 10 kicad_symdir Compatibility
+
+The MCP server patches kicad-sch-api at startup to handle KiCAD 10's
+`.kicad_symdir` directory format (one file per symbol).  Standard
+`Library:Symbol` lib_ids work transparently, including symbol inheritance
+(e.g., `RaspberryPi_Pico_W` extends `RaspberryPi_Pico`).
