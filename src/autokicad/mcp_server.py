@@ -1070,75 +1070,114 @@ def derive_placement_constraints() -> dict:
 @mcp.tool()
 def optimize_placement(
     constraints_json: str = "{}",
+    mode: str = "auto",
     candidates: int = 3,
     seed: int | None = None,
     apply_result: bool = True,
 ) -> dict:
-    """Run simulated-annealing coarse component placement on the current PCB.
+    """Run component placement on the current PCB.
 
-    Reads the board state (footprints, nets, outline), runs SA to minimise
-    total estimated wire length, and applies the result via IPC (with undo).
+    Two modes:
+      - "hierarchical" — 3-phase placement using module graph structure.
+        Phase 1: place module bboxes, Phase 2: arrange within each module,
+        Phase 3: global refinement.  Requires a module graph (define_module).
+      - "flat" — single-pass SA on all components (no module awareness).
+      - "auto" (default) — hierarchical if a module graph exists, else flat.
 
-    The LLM provides high-level constraints; all geometry is handled internally.
+    Reads the board state, runs the optimizer, applies via IPC (with undo).
 
     Args:
-        constraints_json: JSON string with placement constraints::
-
-            {
-              "locked": ["H1","H2","J1"],
-              "edge": {"J2": "north", "J3": "west"},
-              "side": {"U1": "front"},
-              "rotation": {"J1": [0], "J3": [0, 180]},
-              "groups": [
-                {"anchor": "U1", "members": ["C1","C2"], "max_distance_mm": 5.0}
-              ],
-              "net_weights": {"USB_D+": 3.0, "USB_D-": 3.0}
-            }
-
-        candidates: Number of independent SA runs (best wins). Default 3.
-        seed: Random seed for reproducibility (default: random).
-        apply_result: If True, apply placement to the live board via IPC.
-            If False, only return the scorecard (dry run).
+        constraints_json: JSON placement constraints (from derive_placement_constraints
+            or manual).  Ignored in hierarchical mode (derived from module graph).
+        mode: "auto", "hierarchical", or "flat".
+        candidates: Independent SA runs per phase (best wins). Default 3.
+        seed: Random seed for reproducibility.
+        apply_result: Apply to live board (True) or dry run (False).
     """
     from .placer.extract import extract_from_ipc
     from .placer.optimizer import optimize, SAConfig
+    from .placer.hierarchical import optimize_hierarchical, HierarchicalConfig
     from .placer.apply import apply_via_ipc
-    from .placer.model import Constraints, GroupConstraint
+    from .placer.model import Constraints, GroupConstraint, ComponentPlacement
 
-    # Parse constraints
-    cd = json.loads(constraints_json) if isinstance(constraints_json, str) else constraints_json
-    constraints = Constraints(
-        locked=cd.get("locked", []),
-        edge=cd.get("edge", {}),
-        side=cd.get("side", {}),
-        rotation=cd.get("rotation", {}),
-        groups=[
-            GroupConstraint(g["anchor"], g["members"], g["max_distance_mm"])
-            for g in cd.get("groups", [])
-        ],
-        net_weights=cd.get("net_weights", {}),
+    graph = _get_graph()
+    has_modules = len(graph.modules) > 0
+
+    use_hierarchical = (
+        mode == "hierarchical"
+        or (mode == "auto" and has_modules)
     )
 
-    # Extract problem from live board
-    problem = extract_from_ipc(constraints)
+    if use_hierarchical and not has_modules:
+        raise ValueError(
+            "Hierarchical mode requires a module graph. "
+            "Use define_module() first, or mode='flat'."
+        )
 
-    # Configure and run SA
-    config = SAConfig(candidates=candidates)
-    if seed is not None:
-        config.seed = seed
-    result = optimize(problem, config)
+    if use_hierarchical:
+        # Extract problem with module-graph constraints
+        constraints = graph.derive_constraints()
+        problem = extract_from_ipc(constraints)
 
-    # Apply to live board
-    apply_info = {}
-    if apply_result:
-        apply_info = apply_via_ipc(result, problem)
+        hcfg = HierarchicalConfig(
+            phase1_candidates=candidates,
+            seed=seed,
+        )
+        result = optimize_hierarchical(problem, graph, hcfg)
 
-    # Return scorecard (no raw geometry — LLM sees summary only)
-    scorecard = result.scorecard()
-    scorecard.update(apply_info)
-    scorecard["problem_summary"] = problem.summary()
-    scorecard["applied"] = apply_result
-    return scorecard
+        # Apply to board
+        apply_info = {}
+        if apply_result:
+            # Build a PlacementResult-compatible object for apply
+            from .placer.model import PlacementResult
+            flat_result = PlacementResult(
+                placements=result.placements,
+                before_hpwl=result.before_hpwl,
+                after_hpwl=result.after_hpwl,
+                before_overlap=0, after_overlap=0,
+                iterations=0, elapsed_seconds=result.total_time,
+                seed=result.seed,
+            )
+            apply_info = apply_via_ipc(flat_result, problem)
+
+        scorecard = result.scorecard()
+        scorecard.update(apply_info)
+        scorecard["mode"] = "hierarchical"
+        scorecard["problem_summary"] = problem.summary()
+        scorecard["applied"] = apply_result
+        return scorecard
+
+    else:
+        # Flat SA mode
+        cd = json.loads(constraints_json) if isinstance(constraints_json, str) else constraints_json
+        constraints = Constraints(
+            locked=cd.get("locked", []),
+            edge=cd.get("edge", {}),
+            side=cd.get("side", {}),
+            rotation=cd.get("rotation", {}),
+            groups=[
+                GroupConstraint(g["anchor"], g["members"], g["max_distance_mm"])
+                for g in cd.get("groups", [])
+            ],
+            net_weights=cd.get("net_weights", {}),
+        )
+
+        problem = extract_from_ipc(constraints)
+        config = SAConfig(candidates=candidates)
+        if seed is not None:
+            config.seed = seed
+        result = optimize(problem, config)
+
+        apply_info = {}
+        if apply_result:
+            apply_info = apply_via_ipc(result, problem)
+
+        scorecard = result.scorecard()
+        scorecard.update(apply_info)
+        scorecard["mode"] = "flat"
+        scorecard["problem_summary"] = problem.summary()
+        scorecard["applied"] = apply_result
+        return scorecard
 
 
 # ── Schematic Inspection ──
