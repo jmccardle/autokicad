@@ -145,41 +145,58 @@ specified nets, preserving existing routing for everything else.
 
 ---
 
-## Phase 3: "Update PCB from Schematic" automation
+## Phase 3: "Update PCB from Schematic" automation — DONE
 
-This is the last manual GUI step in the pipeline.  Three approaches, in
-order of preference:
+**Status:** Implemented via `update_pcb_from_schematic` MCP tool.
 
-### 3.1 Investigate `run_action`
+### What we found
 
-Test whether `kicad.run_action("pcbnew.NetlistUpdate")` or similar triggers
-the netlist import without a dialog.  If it works silently, this is the
-simplest path.
+1. **kipy `run_action()` bug**: The method never set `cmd.action` on the proto
+   message — every call sent an empty string.  Monkey-patched in `pcb_client.py`.
 
-**Risk:** May pop up a dialog that blocks the IPC socket.  May not exist
-as a named action.  Need to test with live KiCAD.
+2. **Action name format**: `"app.ToolClass.actionName"` — e.g.
+   `"common.Control.updatePcbFromSchematic"`, `"pcbnew.ZoneFiller.zoneFillAll"`.
+   Discovered from KiCAD 10 source (`pcbnew/tools/pcb_actions.cpp`).
 
-### 3.2 kicad-cli netlist update
+3. **kicad-cli**: No netlist update subcommand.  Only drc, export, import
+   (non-KiCAD formats), render, upgrade.
 
-Check if `kicad-cli pcb update-from-schematic` or equivalent exists in
-KiCAD 10.  This would run headlessly without affecting the GUI.
+### How it works
 
-After CLI update, the open PCB editor would need `board.revert()` to pick
-up changes — or we close/reopen.
+`common.Control.updatePcbFromSchematic` fires the F8 dialog.  It's modal —
+blocks the IPC socket until dismissed.  Solution:
 
-### 3.3 Direct netlist application via IPC
+1. Send action in a background thread (IPC blocks)
+2. Poll with `xdotool search --name "Update PCB from Schematic"`
+3. `xdotool key Return` — clicks "Update PCB" (default button)
+4. `xdotool key Escape` — closes the results dialog
+5. Reconnect IPC via `pcb_client.reset()`
 
-The nuclear option: read the schematic netlist ourselves, diff against board
-state, and apply changes via IPC:
-- New components: `board.create_items()` with footprint definitions
-- Removed components: `board.remove_items()`
-- Net changes: update pad-to-net assignments via `board.update_items()`
+Tested live: dialog appears, parts import correctly, dialog closes, IPC
+recovers.  Fully autonomous from the MCP caller's perspective.
 
-This is complex but gives us full control and eliminates the GUI dependency
-entirely.  Would require deep understanding of KiCAD's netlist reconciliation
-logic (component matching by reference, footprint change handling, etc.).
+### Other useful actions discovered (silent, no dialog)
 
-**Recommendation:** Try 3.1 and 3.2 first.  Only pursue 3.3 if both fail.
+All tested RAS_OK against live KiCAD 10:
+
+| Action | Description |
+|---|---|
+| `pcbnew.ZoneFiller.zoneFillAll` | Fill all zones (B) |
+| `pcbnew.ZoneFiller.zoneUnfillAll` | Unfill all zones |
+| `common.Control.save` | Save (Ctrl+S) |
+| `common.Interactive.undo` | Undo (Ctrl+Z) |
+| `common.Interactive.redo` | Redo (Ctrl+Y) |
+| `common.Control.zoomFitScreen` | Zoom to fit |
+| `common.Control.zoomRedraw` | Force redraw |
+| `pcbnew.Control.showRatsnest` | Toggle ratsnest |
+| `pcbnew.Control.flipBoard` | Toggle front/back view |
+| `pcbnew.GlobalEdit.updateFootprints` | Update FPs from library |
+| `pcbnew.Autoplacer.autoplaceOffboard` | Autoplace off-board FPs |
+| `pcbnew.Generator.regenerateAll` | Regenerate generators |
+| `pcbnew.Control.repairBoard` | Repair board |
+| `pcbnew.EditorControl.lock` | Lock selected |
+| `pcbnew.EditorControl.unlock` | Unlock selected |
+| `common.Control.updateSchematicFromPCB` | Push changes to schematic |
 
 ---
 

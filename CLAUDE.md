@@ -28,11 +28,12 @@ in eeschema (File > Revert).
 - `kicad-cli` wrapper: `./kicad-cli`
 - MCP config: `.mcp.json` (auto-discovered by Claude Code)
 
-## MCP Tools (50)
+## MCP Tools (52)
 
 **PCB Inspection**: `get_board_state`, `get_footprints`, `get_nets`, `get_tracks`, `get_vias`, `get_selection`, `render_pcb`
 **PCB Mutation**: `move_footprint`, `batch_move_footprints`, `flip_footprint`, `create_track`, `create_via`, `refill_zones`, `save_board`
 **Board Management**: `revert_board`, `save_checkpoint`, `delete_all_tracks`, `delete_tracks_by_net`
+**GUI Actions**: `update_pcb_from_schematic`, `run_kicad_action`
 **Routing**: `export_dsn`, `import_ses`, `autoroute`
 **Module Graph**: `define_module`, `connect_modules`, `get_module_graph`, `remove_module`, `save_module_graph`, `load_module_graph`, `set_board_size`, `derive_placement_constraints`
 **PCB Placement**: `optimize_placement`
@@ -52,7 +53,8 @@ in eeschema (File > Revert).
    → `add_schematic_box` (per module) → `add_note` → `save_schematic`
 2. **Footprints**: `search_footprints` to find names →
    `batch_assign_footprints` → `save_schematic`
-3. **PCB Import**: User runs "Update PCB from Schematic" in KiCAD GUI
+3. **PCB Import**: `update_pcb_from_schematic` (triggers F8 dialog,
+   auto-clicks "Update PCB" and closes via xdotool)
 4. **Layout**: `derive_placement_constraints` → `optimize_placement` for
    SA-based coarse placement → manual fine-tune → `render_pcb` to review
 5. **Routing**: `autoroute` (one-step: DSN export → Freerouting → SES import

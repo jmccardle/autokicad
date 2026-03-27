@@ -850,6 +850,141 @@ def get_vias() -> list[dict]:
     ]
 
 
+# ── GUI Actions ──
+
+
+def _run_kicad_action(action: str) -> str:
+    """Run a KiCAD GUI action via the patched run_action."""
+    kicad = pcb_client.get_kicad()
+    result = kicad.run_action(action)
+    status = str(result)
+    if "RAS_OK" in status:
+        return "ok"
+    elif "RAS_INVALID" in status:
+        raise ValueError(
+            f"Unknown action '{action}'. See manual('kicad_actions') for valid names."
+        )
+    elif "RAS_FRAME_NOT_OPEN" in status:
+        raise RuntimeError("The required KiCAD frame is not open.")
+    return status
+
+
+def _trigger_modal_action(action: str, dialog_name: str, buttons: list[str]) -> str:
+    """Trigger a KiCAD action that opens a modal dialog, then dismiss it.
+
+    Sends the action in a background thread (since IPC blocks during modals),
+    waits for the dialog to appear via xdotool, then presses the specified
+    key sequence to interact with and close the dialog.
+
+    Args:
+        action: KiCAD action name.
+        dialog_name: Window title to search for with xdotool.
+        buttons: List of xdotool key names to press in sequence
+            (e.g. ["Return", "Escape"]).
+
+    Returns:
+        Summary string.
+    """
+    import threading
+    import time
+
+    kicad = pcb_client.get_kicad()
+    action_error = [None]
+
+    def _send():
+        try:
+            kicad.run_action(action)
+        except Exception as e:
+            action_error[0] = e
+
+    # Fire action in background (blocks until dialog closes)
+    t = threading.Thread(target=_send, daemon=True)
+    t.start()
+
+    # Wait for dialog to appear (poll up to 10s)
+    dialog_wid = None
+    for _ in range(40):
+        time.sleep(0.25)
+        result = subprocess.run(
+            ["xdotool", "search", "--name", dialog_name],
+            capture_output=True, text=True,
+        )
+        wids = result.stdout.strip().split()
+        if wids and wids[0].isdigit():
+            dialog_wid = wids[-1]  # take last (topmost)
+            break
+
+    if not dialog_wid:
+        # Dialog didn't appear — action may have completed silently
+        t.join(timeout=5)
+        return "Action sent (no dialog detected)"
+
+    # Press button sequence
+    for key in buttons:
+        time.sleep(0.3)
+        subprocess.run(
+            ["xdotool", "windowfocus", dialog_wid],
+            capture_output=True,
+        )
+        time.sleep(0.2)
+        subprocess.run(
+            ["xdotool", "key", key],
+            capture_output=True,
+        )
+
+    # Wait for dialog to close
+    for _ in range(20):
+        time.sleep(0.25)
+        result = subprocess.run(
+            ["xdotool", "search", "--name", dialog_name],
+            capture_output=True, text=True,
+        )
+        if not result.stdout.strip():
+            break
+
+    # Wait for action thread to finish and reconnect
+    t.join(timeout=10)
+    pcb_client.reset()
+
+    return "ok"
+
+
+@mcp.tool()
+def update_pcb_from_schematic() -> str:
+    """Update the PCB from the schematic (equivalent to F8 in KiCAD).
+
+    Triggers the "Update PCB from Schematic" dialog, automatically clicks
+    "Update PCB" and then closes the dialog.  New components from the
+    schematic are imported, deleted components are flagged, and net
+    assignments are updated.
+
+    After this, the board will have all components from the schematic.
+    Off-board components can be placed with optimize_placement() or
+    batch_move_footprints().
+    """
+    return _trigger_modal_action(
+        action="common.Control.updatePcbFromSchematic",
+        dialog_name="Update PCB from Schematic",
+        buttons=["Return", "Escape"],
+    )
+
+
+@mcp.tool()
+def run_kicad_action(action: str) -> str:
+    """Run a KiCAD GUI action by name.
+
+    For available action names, see manual('kicad_actions').
+
+    Only use this for actions that complete silently (no dialog).
+    For modal actions like updatePcbFromSchematic, use the dedicated
+    MCP tool instead.
+
+    Args:
+        action: Action name, e.g. 'pcbnew.ZoneFiller.zoneFillAll'.
+    """
+    return _run_kicad_action(action)
+
+
 # ── Routing ──
 
 FREEROUTING_BIN = Path.home() / "Downloads/freerouting-2.0.1-linux-x64/bin/freerouting"

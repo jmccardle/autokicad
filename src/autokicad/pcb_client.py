@@ -1,13 +1,31 @@
-"""Connection manager for KiCAD PCB editor via IPC API (kipy)."""
+"""Connection manager for KiCAD PCB editor via IPC API (kipy).
+
+Includes a monkey-patch for kipy's run_action() which has a bug: it never
+sets cmd.action on the proto message, so the action parameter is ignored.
+KiCAD's IPC API is on GitLab (not GitHub) with no public issue tracker,
+so we patch it here.
+"""
 
 from kipy import KiCad
 from kipy.board import Board
 from kipy.errors import ApiError
+from kipy.proto.common.commands import editor_commands_pb2 as _commands
 
 _kicad: KiCad | None = None
 
 SOCKET_PATH = "ipc:///tmp/kicad/api.sock"
 TIMEOUT_MS = 10_000
+
+
+def _patched_run_action(self, action: str):
+    """Fixed run_action that actually sets the action field on the proto."""
+    cmd = _commands.RunAction()
+    cmd.action = action
+    return self._client.send(cmd, _commands.RunActionResponse)
+
+
+# Apply the monkey-patch
+KiCad.run_action = _patched_run_action
 
 
 def get_kicad() -> KiCad:

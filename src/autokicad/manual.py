@@ -7,7 +7,7 @@ TOPICS = {
         "footprint_libraries, symbol_libraries, coordinate_system, "
         "workflow, batch_operations, library_search, "
         "module_graph, module_workflow, placement, "
-        "routing, board_management"
+        "routing, board_management, kicad_actions"
     ),
 
     "units": (
@@ -357,6 +357,36 @@ TOPICS = {
         "  revert_board() reloads from the last save_board() call.\n"
         "  To restore a checkpoint, copy it over the main .kicad_pcb\n"
         "  file and call revert_board()."
+    ),
+
+    "kicad_actions": (
+        "KICAD GUI ACTIONS (via run_kicad_action tool)\n\n"
+        "Name format: 'app.ToolClass.actionName'\n\n"
+        "SILENT ACTIONS (no dialog, instant return):\n"
+        "  pcbnew.ZoneFiller.zoneFillAll       Fill all copper zones (B)\n"
+        "  pcbnew.ZoneFiller.zoneUnfillAll     Unfill all zones (Ctrl+B)\n"
+        "  common.Control.save                 Save board (Ctrl+S)\n"
+        "  common.Interactive.undo             Undo (Ctrl+Z)\n"
+        "  common.Interactive.redo             Redo (Ctrl+Y)\n"
+        "  common.Control.zoomFitScreen        Zoom to fit\n"
+        "  common.Control.zoomRedraw           Force redraw\n"
+        "  pcbnew.Control.showRatsnest         Toggle ratsnest display\n"
+        "  pcbnew.Control.flipBoard            Toggle front/back view\n"
+        "  pcbnew.GlobalEdit.updateFootprints  Update FPs from library\n"
+        "  pcbnew.Autoplacer.autoplaceOffboard Autoplace off-board FPs\n"
+        "  pcbnew.Generator.regenerateAll      Regenerate all generators\n"
+        "  pcbnew.Control.repairBoard          Repair board\n"
+        "  pcbnew.EditorControl.lock           Lock selected items\n"
+        "  pcbnew.EditorControl.unlock         Unlock selected items\n"
+        "  common.Control.updateSchematicFromPCB  Push changes to schematic\n\n"
+        "MODAL ACTIONS (open a dialog, block IPC until dismissed):\n"
+        "  common.Control.updatePcbFromSchematic  Update PCB from schematic (F8)\n"
+        "  pcbnew.EditorControl.exportSpecctraDSN Export Specctra DSN\n"
+        "  pcbnew.EditorControl.importSpecctraSession  Import Specctra SES\n"
+        "  pcbnew.DRCTool.runDRC               Run DRC\n"
+        "  pcbnew.GlobalEdit.cleanupTracksAndVias  Cleanup dialog\n\n"
+        "NOTE: Modal actions require GUI interaction (click button/close\n"
+        "dialog) before IPC resumes. Use xdotool for automation."
     ),
 
     "placement": (
