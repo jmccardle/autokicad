@@ -412,7 +412,7 @@ class HierarchicalConfig:
 
 @dataclass
 class HierarchicalResult:
-    """Result of the three-phase hierarchical optimizer."""
+    """Result of the hierarchical optimizer + legalization."""
     placements: list[ComponentPlacement]
     before_hpwl: float
     after_hpwl: float
@@ -420,13 +420,15 @@ class HierarchicalResult:
     phase1_time: float
     phase2_time: float
     phase3_time: float
+    legalize_time: float
     total_time: float
     seed: int
     phase1_modules: int
     phase2_components: int
+    legalize_info: dict = field(default_factory=dict)
 
     def scorecard(self) -> dict:
-        return {
+        sc = {
             "before_hpwl_mm": round(self.before_hpwl, 1),
             "after_hpwl_mm": round(self.after_hpwl, 1),
             "improvement_pct": round(
@@ -439,9 +441,13 @@ class HierarchicalResult:
             "phase2_components": self.phase2_components,
             "phase2_time": round(self.phase2_time, 2),
             "phase3_time": round(self.phase3_time, 2),
+            "legalize_time": round(self.legalize_time, 4),
             "total_time": round(self.total_time, 2),
             "seed": self.seed,
         }
+        if self.legalize_info:
+            sc["legalization"] = self.legalize_info
+        return sc
 
 
 def optimize_hierarchical(
@@ -621,25 +627,37 @@ def optimize_hierarchical(
 
         phase3_time = time.monotonic() - t3
 
-    total_time = time.monotonic() - t_total_start
+    # ── Phase 4: Legalization ──
+    t4 = time.monotonic()
+    from .legalize import legalize
 
-    # Final metrics
-    final_placements = list(all_placements.values())
-    after_hpwl = _estimate_hpwl_from_placements(problem, final_placements)
-    overlap = _check_overlap(problem, final_placements)
+    legal_placements = list(all_placements.values())
+    legal_constraints = graph.derive_constraints()
+    legal_result = legalize(
+        legal_placements,
+        problem.components,
+        legal_constraints,
+        problem.outline,
+    )
+    legalize_time = time.monotonic() - t4
+
+    total_time = time.monotonic() - t_total_start
+    after_hpwl = _estimate_hpwl_from_placements(problem, legal_result.placements)
 
     return HierarchicalResult(
-        placements=final_placements,
+        placements=legal_result.placements,
         before_hpwl=before_hpwl,
         after_hpwl=after_hpwl,
-        overlap_remaining=overlap,
+        overlap_remaining=legal_result.overlaps_remaining > 0,
         phase1_time=phase1_time,
         phase2_time=phase2_time,
         phase3_time=phase3_time,
+        legalize_time=legalize_time,
         total_time=total_time,
         seed=base_seed,
         phase1_modules=len(boxes),
         phase2_components=phase2_comps,
+        legalize_info=legal_result.scorecard(),
     )
 
 
