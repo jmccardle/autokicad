@@ -28,10 +28,11 @@ in eeschema (File > Revert).
 - `kicad-cli` wrapper: `./kicad-cli`
 - MCP config: `.mcp.json` (auto-discovered by Claude Code)
 
-## MCP Tools (34)
+## MCP Tools (42)
 
 **PCB Inspection**: `get_board_state`, `get_footprints`, `get_nets`, `get_tracks`, `get_selection`, `render_pcb`
 **PCB Mutation**: `move_footprint`, `batch_move_footprints`, `flip_footprint`, `create_track`, `create_via`, `refill_zones`, `save_board`
+**Module Graph**: `define_module`, `connect_modules`, `get_module_graph`, `remove_module`, `save_module_graph`, `load_module_graph`, `set_board_size`, `derive_placement_constraints`
 **PCB Placement**: `optimize_placement`
 **Schematic Inspection**: `load_schematic`, `get_schematic_state`, `list_component_pins`
 **Schematic Mutation**: `add_component`, `add_wire_between_pins`, `add_wire`, `add_label`, `assign_footprint`, `batch_assign_footprints`, `save_schematic`
@@ -42,13 +43,16 @@ in eeschema (File > Revert).
 
 ## End-to-End Workflow
 
+0. **Module Graph**: `define_module` (per functional block) →
+   `connect_modules` → `save_module_graph`
+   Captures design intent (component roles, bypass proximity, edge constraints).
 1. **Schematic**: `load_schematic` → `place_symbol_block` (per component)
-   → `add_schematic_box` (per subsystem) → `add_note` → `save_schematic`
+   → `add_schematic_box` (per module) → `add_note` → `save_schematic`
 2. **Footprints**: `search_footprints` to find names →
    `batch_assign_footprints` → `save_schematic`
 3. **PCB Import**: User runs "Update PCB from Schematic" in KiCAD GUI
-4. **Layout**: `optimize_placement` for SA-based coarse placement →
-   manual fine-tune → `render_pcb` to review
+4. **Layout**: `derive_placement_constraints` → `optimize_placement` for
+   SA-based coarse placement → manual fine-tune → `render_pcb` to review
 5. **Routing**: `create_track`/`create_via` or Freerouting autorouter
 6. **Validation**: `run_drc`/`run_erc` → fix → re-check
 
@@ -72,6 +76,21 @@ Prefer batch tools over repeated single calls:
 - `search_footprints("*0805*HandSolder")` → find footprint lib_ids
 - `search_symbols("TP405*")` → find symbol lib_ids
 - `get_footprint_info("Lib:FP")` → pad positions, bounding box, pad names
+
+## Module Graph
+
+The module graph is the design-intent layer above schematics and placement.
+It describes a circuit as functional modules (IC + passives) connected through
+named ports.  See `manual('module_graph')` and `manual('module_workflow')`.
+
+**Component roles**: anchor (main IC), active (secondary IC), passive,
+bypass (decoupling cap with `near` + `max_distance_mm`), connector, mechanical.
+
+**Constraint derivation**: `derive_placement_constraints()` translates module
+structure into SA constraints — locked mechanicals, edge-aligned connectors,
+rotation restrictions, proximity groups for bypass caps.
+
+**Persistence**: `.modules.json` files alongside the KiCAD project.
 
 ## SA Placement Optimizer
 

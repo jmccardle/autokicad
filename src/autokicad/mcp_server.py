@@ -734,6 +734,337 @@ def save_board() -> str:
     return "Board saved."
 
 
+# ── Module Graph ──
+
+# Module-level singleton for the current module graph
+_module_graph: "None | ModuleGraph" = None  # noqa: F821 (forward ref)
+
+
+def _get_graph():
+    from .placer.module_graph import ModuleGraph
+    global _module_graph
+    if _module_graph is None:
+        _module_graph = ModuleGraph()
+    return _module_graph
+
+
+@mcp.tool()
+def define_module(
+    name: str,
+    components: str,
+    ports: str = "[]",
+    description: str = "",
+    board_edge: str = "",
+    board_side: str = "",
+    default_proximity_mm: float = 10.0,
+) -> dict:
+    """Define a functional module in the design's module graph.
+
+    A module groups related components (an IC and its passives) that should
+    be placed together on the PCB.  Call this once per functional block.
+
+    After defining all modules, call connect_modules to link their ports,
+    then derive_placement_constraints to feed the SA optimizer.
+
+    See manual('module_graph') for the full workflow.
+
+    Args:
+        name: Human-readable module name (e.g., "Display Interface").
+        components: JSON array of components in this module::
+
+            [
+              {"ref": "U2", "symbol": "Driver:ILI9341", "role": "anchor",
+               "value": "", "purpose": "TFT display controller"},
+              {"ref": "C5", "symbol": "Device:C", "role": "bypass",
+               "value": "100nF", "near": "U2", "max_distance_mm": 3,
+               "purpose": "decoupling for U2 VCC"},
+              {"ref": "R1", "symbol": "Device:R", "role": "passive",
+               "value": "10k", "purpose": "backlight current limit"}
+            ]
+
+            Roles: anchor, active, passive, bypass, connector, mechanical.
+            "near" + "max_distance_mm" create proximity constraints for bypass caps.
+
+        ports: JSON array of module ports (connections to other modules)::
+
+            [
+              {"name": "SDA", "net": "I2C0_SDA", "direction": "bidir"},
+              {"name": "VCC", "net": "3V3", "direction": "power"}
+            ]
+
+            Directions: in, out, bidir, power.
+
+        description: What this module does.
+        board_edge: Board edge constraint (north/south/east/west or empty).
+        board_side: Board side constraint (front/back or empty).
+        default_proximity_mm: Default max distance for grouped components.
+    """
+    from .placer.module_graph import (
+        Module, ModuleComponent, Port, ModulePlacement,
+    )
+
+    graph = _get_graph()
+
+    # Check for duplicate name
+    if graph.get_module(name) is not None:
+        raise ValueError(
+            f"Module '{name}' already exists. Use remove_module first."
+        )
+
+    # Check for duplicate refs
+    existing_refs = graph.all_refs()
+    comp_list = json.loads(components) if isinstance(components, str) else components
+    port_list = json.loads(ports) if isinstance(ports, str) else ports
+
+    new_refs = [c["ref"] for c in comp_list]
+    dupes = existing_refs & set(new_refs)
+    if dupes:
+        raise ValueError(
+            f"Reference designators already in another module: {sorted(dupes)}"
+        )
+
+    module_comps = [
+        ModuleComponent(
+            ref=c["ref"],
+            symbol=c.get("symbol", ""),
+            value=c.get("value", ""),
+            footprint=c.get("footprint", ""),
+            role=c.get("role", "passive"),
+            near=c.get("near", ""),
+            max_distance_mm=c.get("max_distance_mm", 0),
+            purpose=c.get("purpose", ""),
+        )
+        for c in comp_list
+    ]
+    module_ports = [
+        Port(
+            name=p["name"],
+            net=p.get("net", ""),
+            direction=p.get("direction", "bidir"),
+            pin_ref=p.get("pin_ref", ""),
+            pin_num=p.get("pin_num", ""),
+        )
+        for p in port_list
+    ]
+    placement = ModulePlacement(
+        board_edge=board_edge,
+        board_side=board_side,
+        default_proximity_mm=default_proximity_mm,
+    )
+
+    mod = Module(
+        name=name,
+        description=description,
+        components=module_comps,
+        ports=module_ports,
+        placement=placement,
+    )
+    graph.modules.append(mod)
+
+    anchor = mod.anchor
+    return {
+        "module": name,
+        "components": len(module_comps),
+        "ports": len(module_ports),
+        "anchor": anchor.ref if anchor else None,
+        "total_modules": len(graph.modules),
+    }
+
+
+@mcp.tool()
+def connect_modules(
+    connections: str,
+) -> dict:
+    """Connect ports between modules in the module graph.
+
+    Call after defining modules with define_module.  Each connection links
+    a port on one module to a port on another, establishing a shared net.
+
+    Args:
+        connections: JSON array of connections::
+
+            [
+              {"from": "MCU.SPI_TX", "to": "Display.MOSI", "net": "SPI0_TX"},
+              {"from": "MCU.SDA",    "to": "IO Expander.SDA", "net": "I2C0_SDA"}
+            ]
+
+            "from" and "to" are "ModuleName.PortName" strings.
+    """
+    from .placer.module_graph import Connection
+
+    graph = _get_graph()
+    conn_list = json.loads(connections) if isinstance(connections, str) else connections
+
+    added = []
+    for cd in conn_list:
+        from_parts = cd["from"].split(".", 1)
+        to_parts = cd["to"].split(".", 1)
+        if len(from_parts) != 2 or len(to_parts) != 2:
+            raise ValueError(
+                f"Connection format must be 'ModuleName.PortName', "
+                f"got: {cd['from']} → {cd['to']}"
+            )
+
+        from_mod = graph.get_module(from_parts[0])
+        to_mod = graph.get_module(to_parts[0])
+        if from_mod is None:
+            raise ValueError(f"Module '{from_parts[0]}' not found. "
+                             f"Available: {graph.module_names()}")
+        if to_mod is None:
+            raise ValueError(f"Module '{to_parts[0]}' not found. "
+                             f"Available: {graph.module_names()}")
+
+        conn = Connection(
+            from_module=from_parts[0],
+            from_port=from_parts[1],
+            to_module=to_parts[0],
+            to_port=to_parts[1],
+            net=cd.get("net", ""),
+        )
+        graph.connections.append(conn)
+        added.append(f"{conn.from_module}.{conn.from_port} → "
+                     f"{conn.to_module}.{conn.to_port} [{conn.net}]")
+
+    return {
+        "added": len(added),
+        "connections": added,
+        "total_connections": len(graph.connections),
+    }
+
+
+@mcp.tool()
+def get_module_graph() -> dict:
+    """Return the current module graph summary.
+
+    Shows all modules, their components and ports, and all connections.
+    Use this to review the design before generating schematics or placement.
+    """
+    graph = _get_graph()
+    return {
+        "summary": graph.summary(),
+        "modules": graph.module_list(),
+        "connections": [
+            {"from": f"{c.from_module}.{c.from_port}",
+             "to": f"{c.to_module}.{c.to_port}",
+             "net": c.net}
+            for c in graph.connections
+        ],
+    }
+
+
+@mcp.tool()
+def remove_module(name: str) -> str:
+    """Remove a module and its connections from the module graph.
+
+    Args:
+        name: Name of the module to remove.
+    """
+    graph = _get_graph()
+    mod = graph.get_module(name)
+    if mod is None:
+        raise ValueError(
+            f"Module '{name}' not found. Available: {graph.module_names()}"
+        )
+    graph.modules.remove(mod)
+    graph.connections = [
+        c for c in graph.connections
+        if c.from_module != name and c.to_module != name
+    ]
+    return f"Removed module '{name}' and its connections."
+
+
+@mcp.tool()
+def save_module_graph(path: str) -> str:
+    """Save the module graph to a JSON file.
+
+    Args:
+        path: File path to save to (e.g., "brain_board.modules.json").
+    """
+    graph = _get_graph()
+    graph.to_json(path)
+    return f"Module graph saved to {path} ({len(graph.modules)} modules)."
+
+
+@mcp.tool()
+def load_module_graph(path: str) -> dict:
+    """Load a module graph from a JSON file.
+
+    Replaces the current in-memory graph.
+
+    Args:
+        path: Path to a .modules.json file.
+    """
+    from .placer.module_graph import ModuleGraph
+    global _module_graph
+    _module_graph = ModuleGraph.from_json(path)
+    return {
+        "loaded": path,
+        "summary": _module_graph.summary(),
+    }
+
+
+@mcp.tool()
+def set_board_size(width_mm: float, height_mm: float) -> str:
+    """Set the board dimensions for the module graph.
+
+    Args:
+        width_mm: Board width in mm.
+        height_mm: Board height in mm.
+    """
+    graph = _get_graph()
+    graph.board_width_mm = width_mm
+    graph.board_height_mm = height_mm
+    return f"Board size set to {width_mm} x {height_mm} mm."
+
+
+@mcp.tool()
+def derive_placement_constraints() -> dict:
+    """Derive SA placement constraints from the current module graph.
+
+    Translates module-level design intent (roles, proximity, edge constraints)
+    into the flat constraint format used by optimize_placement.
+
+    Returns the constraints JSON and a summary.  Pass this directly to
+    optimize_placement(constraints_json=...).
+    """
+    graph = _get_graph()
+    constraints = graph.derive_constraints()
+
+    # Build the constraints dict that optimize_placement expects
+    cd = {
+        "locked": constraints.locked,
+        "edge": constraints.edge,
+        "side": constraints.side,
+        "rotation": constraints.rotation,
+        "groups": [
+            {"anchor": g.anchor, "members": g.members,
+             "max_distance_mm": g.max_distance_mm}
+            for g in constraints.groups
+        ],
+        "net_weights": constraints.net_weights,
+    }
+
+    return {
+        "constraints_json": json.dumps(cd),
+        "summary": {
+            "locked": len(constraints.locked),
+            "edge_constrained": len(constraints.edge),
+            "side_constrained": len(constraints.side),
+            "rotation_constrained": len(constraints.rotation),
+            "groups": len(constraints.groups),
+            "net_weights": len(constraints.net_weights),
+        },
+        "details": {
+            "locked": constraints.locked,
+            "edge": constraints.edge,
+            "groups": [
+                f"{g.anchor} + {g.members} within {g.max_distance_mm}mm"
+                for g in constraints.groups
+            ],
+        },
+    }
+
+
 # ── Placement Optimisation ──
 
 @mcp.tool()
