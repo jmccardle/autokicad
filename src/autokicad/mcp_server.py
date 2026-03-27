@@ -734,6 +734,257 @@ def save_board() -> str:
     return "Board saved."
 
 
+@mcp.tool()
+def revert_board() -> str:
+    """Revert the PCB to the last saved state on disk.
+
+    This reloads the board from the .kicad_pcb file, discarding all
+    unsaved changes.  Useful after routing experiments, failed placement
+    attempts, or to pick up changes made by external tools.
+
+    The revert happens in the GUI immediately — no manual reload needed.
+    """
+    board = pcb_client.get_board()
+    board.revert()
+    return "Board reverted to last saved state."
+
+
+@mcp.tool()
+def save_checkpoint(label: str = "") -> str:
+    """Save a checkpoint copy of the current PCB.
+
+    Creates a timestamped copy in a .checkpoints/ directory alongside the
+    project.  The original file is not affected.  Use revert_board() after
+    restoring a checkpoint file to reload it.
+
+    Args:
+        label: Optional short label for the checkpoint (e.g. "pre-routing").
+    """
+    import time
+
+    board = pcb_client.get_board()
+    # Get the active document path
+    doc_path = Path(board.document.path)
+    project_dir = doc_path.parent
+    ckpt_dir = project_dir / ".checkpoints"
+    ckpt_dir.mkdir(exist_ok=True)
+
+    ts = time.strftime("%Y%m%d_%H%M%S")
+    stem = doc_path.stem
+    suffix = f"_{label}" if label else ""
+    ckpt_name = f"{stem}_{ts}{suffix}.kicad_pcb"
+    ckpt_path = ckpt_dir / ckpt_name
+
+    board.save_as(str(ckpt_path), overwrite=True, include_project=False)
+    return f"Checkpoint saved: {ckpt_path}"
+
+
+@mcp.tool()
+def delete_all_tracks() -> str:
+    """Delete all tracks and vias from the PCB, preserving footprint placement.
+
+    This wipes all routing so you can re-run the autorouter or start fresh.
+    Zones are NOT deleted (ground pours remain).  Call refill_zones() after
+    re-routing to update copper pours.
+    """
+    board = pcb_client.get_board()
+    tracks = list(board.get_tracks())
+    vias = list(board.get_vias())
+    items = tracks + vias
+    if not items:
+        return "No tracks or vias to delete."
+    commit = board.begin_commit()
+    board.remove_items(items)
+    board.push_commit(commit, f"Delete all tracks ({len(tracks)} tracks, {len(vias)} vias)")
+    return f"Deleted {len(tracks)} tracks and {len(vias)} vias."
+
+
+@mcp.tool()
+def delete_tracks_by_net(net_names: str) -> str:
+    """Delete tracks and vias belonging to specific nets.
+
+    Useful for selective re-routing: erase traces for problem nets,
+    then re-route just those while preserving everything else.
+
+    Args:
+        net_names: JSON list of net names, e.g. '["VCC", "GND", "SDA"]'.
+    """
+    nets_to_delete = json.loads(net_names)
+    if not isinstance(nets_to_delete, list):
+        raise ValueError("net_names must be a JSON list of strings")
+    net_set = set(nets_to_delete)
+
+    board = pcb_client.get_board()
+    tracks = [t for t in board.get_tracks() if t.net and t.net.name in net_set]
+    vias = [v for v in board.get_vias() if v.net and v.net.name in net_set]
+    items = tracks + vias
+    if not items:
+        return f"No tracks/vias found for nets: {nets_to_delete}"
+    commit = board.begin_commit()
+    board.remove_items(items)
+    board.push_commit(
+        commit,
+        f"Delete tracks for {len(net_set)} nets ({len(tracks)} tracks, {len(vias)} vias)",
+    )
+    return (
+        f"Deleted {len(tracks)} tracks and {len(vias)} vias "
+        f"for nets: {sorted(net_set)}"
+    )
+
+
+@mcp.tool()
+def get_vias() -> list[dict]:
+    """List all vias on the current PCB."""
+    board = pcb_client.get_board()
+    return [
+        {
+            "position_mm": [
+                round(_nm_to_mm(v.position.x), 3),
+                round(_nm_to_mm(v.position.y), 3),
+            ],
+            "diameter_mm": round(_nm_to_mm(v.diameter), 3),
+            "drill_mm": round(_nm_to_mm(v.drill_diameter), 3),
+            "net": v.net.name if v.net else "",
+        }
+        for v in board.get_vias()
+    ]
+
+
+# ── Routing ──
+
+FREEROUTING_BIN = Path.home() / "Downloads/freerouting-2.0.1-linux-x64/bin/freerouting"
+
+
+@mcp.tool()
+def export_dsn(
+    output_path: str | None = None,
+    nets_to_route: str = "",
+) -> str:
+    """Export the current PCB to Specctra DSN format for Freerouting.
+
+    Reads all board data via IPC (no pcbnew/AppImage dependency).
+
+    Args:
+        output_path: Where to write the .dsn file. If omitted, writes next
+            to the board file with .dsn extension.
+        nets_to_route: Optional JSON list of net names to route.  If set,
+            only those nets are included for routing; existing traces for
+            other nets are locked in the wiring section (partial re-route).
+    """
+    from .routing.dsn_export import export_dsn as _export
+
+    board = pcb_client.get_board()
+    if not output_path:
+        doc = Path(board.document.path)
+        output_path = str(doc.with_suffix(".dsn"))
+
+    net_set = None
+    if nets_to_route:
+        net_set = set(json.loads(nets_to_route))
+
+    _export(board, output_path=output_path, nets_to_route=net_set)
+    return f"DSN exported to {output_path}"
+
+
+@mcp.tool()
+def import_ses(ses_path: str) -> dict:
+    """Import routed traces from a Specctra Session (.ses) file.
+
+    Parses the SES file from Freerouting and applies tracks/vias to the
+    live board via IPC in a single undo-able commit.
+
+    Call refill_zones() after import to update copper pours.
+
+    Args:
+        ses_path: Path to the .ses file from Freerouting.
+    """
+    from .routing.ses_import import import_ses as _import
+
+    board = pcb_client.get_board()
+    return _import(board, ses_path)
+
+
+@mcp.tool()
+def autoroute(
+    max_passes: int = 20,
+    nets_to_route: str = "",
+) -> dict:
+    """Run the full autorouting pipeline: DSN export, Freerouting, SES import.
+
+    This is the one-step autorouting tool:
+    1. Export board to DSN format (via IPC, no AppImage needed)
+    2. Run Freerouting CLI to compute routes
+    3. Import routed traces back via IPC
+    4. Refill copper zones
+
+    The entire operation is undo-able in KiCAD (Ctrl+Z).
+
+    Args:
+        max_passes: Maximum Freerouting routing passes (default 20).
+        nets_to_route: Optional JSON list of net names for partial re-route.
+            If set, only those nets are routed; existing traces for other
+            nets are preserved.
+    """
+    from .routing.dsn_export import export_dsn as _export_dsn
+    from .routing.ses_import import import_ses as _import_ses
+
+    if not FREEROUTING_BIN.exists():
+        raise FileNotFoundError(
+            f"Freerouting not found at {FREEROUTING_BIN}. "
+            "Install Freerouting and update FREEROUTING_BIN path."
+        )
+
+    board = pcb_client.get_board()
+
+    net_set = None
+    if nets_to_route:
+        net_set = set(json.loads(nets_to_route))
+
+    # Step 1: Export DSN
+    dsn_path = tempfile.mktemp(suffix=".dsn")
+    _export_dsn(board, output_path=dsn_path, nets_to_route=net_set)
+
+    # Step 2: Run Freerouting
+    ses_path = tempfile.mktemp(suffix=".ses")
+    try:
+        result = subprocess.run(
+            [str(FREEROUTING_BIN), "-de", dsn_path, "-do", ses_path,
+             "-mp", str(max_passes)],
+            capture_output=True, text=True, timeout=300,
+        )
+        if result.returncode != 0:
+            return {
+                "status": "freerouting_error",
+                "returncode": result.returncode,
+                "stderr": result.stderr[-500:] if result.stderr else "",
+            }
+        if not Path(ses_path).exists():
+            return {
+                "status": "no_output",
+                "message": "Freerouting completed but produced no .ses file",
+                "stderr": result.stderr[-500:] if result.stderr else "",
+            }
+    except subprocess.TimeoutExpired:
+        return {"status": "timeout", "message": f"Freerouting timed out after 300s"}
+
+    # Step 3: Import SES
+    summary = _import_ses(board, ses_path)
+
+    # Step 4: Refill zones
+    try:
+        board.refill_zones()
+        summary["zones_refilled"] = True
+    except Exception as e:
+        summary["zones_refilled"] = False
+        summary["zone_error"] = str(e)
+
+    # Cleanup temp files
+    Path(dsn_path).unlink(missing_ok=True)
+    Path(ses_path).unlink(missing_ok=True)
+
+    return summary
+
+
 # ── Module Graph ──
 
 # Module-level singleton for the current module graph

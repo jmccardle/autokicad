@@ -6,7 +6,8 @@ TOPICS = {
         "nets, components, wiring, labels, schematic_layout, drc, erc, export, "
         "footprint_libraries, symbol_libraries, coordinate_system, "
         "workflow, batch_operations, library_search, "
-        "module_graph, module_workflow, placement"
+        "module_graph, module_workflow, placement, "
+        "routing, board_management"
     ),
 
     "units": (
@@ -182,12 +183,18 @@ TOPICS = {
         "   derive_placement_constraints() → optimize_placement(constraints_json).\n"
         "   Or batch_move_footprints([...]) for manual coarse placement.\n"
         "   render_pcb() to visualize.\n\n"
-        "5. ROUTING\n"
-        "   create_track / create_via for manual routing.\n"
-        "   Or export to Freerouting for autorouting.\n\n"
+        "5. ROUTING (see manual('routing'))\n"
+        "   autoroute() — full pipeline: DSN export → Freerouting → SES import.\n"
+        "   Or create_track / create_via for manual routing.\n"
+        "   Or export_dsn + manual Freerouting + import_ses for control.\n\n"
         "6. VALIDATION\n"
         "   run_drc() / run_erc() → fix violations → re-check.\n"
-        "   export_svg() for visual review."
+        "   export_svg() for visual review.\n\n"
+        "ITERATING (see manual('board_management'))\n"
+        "   save_checkpoint() before risky operations.\n"
+        "   delete_all_tracks() to wipe routing and re-route.\n"
+        "   delete_tracks_by_net(['VCC']) for selective re-routing.\n"
+        "   revert_board() to reload from last save."
     ),
 
     "batch_operations": (
@@ -297,6 +304,59 @@ TOPICS = {
         "7. ITERATE\n"
         "   render_pcb() to visualise.  Adjust constraints.  Re-run SA.\n"
         "   Human fine-tunes in KiCAD GUI.  Use Ctrl+Z to undo SA results."
+    ),
+
+    "routing": (
+        "AUTOROUTING PIPELINE\n\n"
+        "The preferred routing workflow uses Freerouting via a fully automated\n"
+        "pipeline that requires no AppImage pcbnew or manual file management.\n\n"
+        "ONE-STEP: autoroute(max_passes=20, nets_to_route?)\n"
+        "  1. Exports board to Specctra DSN via IPC (reads live board state)\n"
+        "  2. Runs Freerouting CLI (headless, ~30s for typical boards)\n"
+        "  3. Imports routed traces from .ses file via IPC (single commit)\n"
+        "  4. Refills copper zones\n"
+        "  Result: board has routed traces, visible immediately in KiCAD.\n"
+        "  Entire operation is undo-able with Ctrl+Z.\n\n"
+        "PARTIAL RE-ROUTE:\n"
+        "  delete_tracks_by_net('[\"VCC\",\"SDA\"]') — erase problem nets\n"
+        "  autoroute(nets_to_route='[\"VCC\",\"SDA\"]') — re-route just those\n"
+        "  Existing traces for other nets are preserved (locked in DSN).\n\n"
+        "MANUAL CONTROL:\n"
+        "  export_dsn(output_path, nets_to_route?) — just export DSN\n"
+        "  import_ses(ses_path) — just import SES results\n"
+        "  create_track / create_via — surgical manual routing\n\n"
+        "NOTES:\n"
+        "  - Freerouting respects copper zones (ground pours)\n"
+        "  - Expect a few unrouted nets on dense 2-layer boards\n"
+        "  - After routing, always run_drc() to check for violations\n"
+        "  - Use render_pcb() to visually inspect the result"
+    ),
+
+    "board_management": (
+        "BOARD STATE MANAGEMENT\n\n"
+        "Tools for managing board state during iterative design:\n\n"
+        "CHECKPOINTS:\n"
+        "  save_checkpoint(label?) — save timestamped copy to .checkpoints/\n"
+        "  save_board() — save to current file\n"
+        "  revert_board() — reload from last saved file (instant in GUI)\n\n"
+        "TRACK MANAGEMENT:\n"
+        "  delete_all_tracks() — wipe all routing, keep placement + zones\n"
+        "  delete_tracks_by_net('[\"net1\",\"net2\"]') — selective wipe\n"
+        "  get_tracks() — list all tracks with net/layer/width\n"
+        "  get_vias() — list all vias with net/position/size\n\n"
+        "TYPICAL ITERATION PATTERN:\n"
+        "  save_checkpoint('pre-routing') — safety net\n"
+        "  autoroute() — run the autorouter\n"
+        "  run_drc() — check for issues\n"
+        "  render_pcb() — visual review\n"
+        "  # Found an issue? Fix and re-route:\n"
+        "  delete_all_tracks() — wipe routing\n"
+        "  # fix schematic/footprint/placement...\n"
+        "  autoroute() — re-route from scratch\n\n"
+        "RECOVERY:\n"
+        "  revert_board() reloads from the last save_board() call.\n"
+        "  To restore a checkpoint, copy it over the main .kicad_pcb\n"
+        "  file and call revert_board()."
     ),
 
     "placement": (

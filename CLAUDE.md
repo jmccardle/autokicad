@@ -28,10 +28,12 @@ in eeschema (File > Revert).
 - `kicad-cli` wrapper: `./kicad-cli`
 - MCP config: `.mcp.json` (auto-discovered by Claude Code)
 
-## MCP Tools (42)
+## MCP Tools (50)
 
-**PCB Inspection**: `get_board_state`, `get_footprints`, `get_nets`, `get_tracks`, `get_selection`, `render_pcb`
+**PCB Inspection**: `get_board_state`, `get_footprints`, `get_nets`, `get_tracks`, `get_vias`, `get_selection`, `render_pcb`
 **PCB Mutation**: `move_footprint`, `batch_move_footprints`, `flip_footprint`, `create_track`, `create_via`, `refill_zones`, `save_board`
+**Board Management**: `revert_board`, `save_checkpoint`, `delete_all_tracks`, `delete_tracks_by_net`
+**Routing**: `export_dsn`, `import_ses`, `autoroute`
 **Module Graph**: `define_module`, `connect_modules`, `get_module_graph`, `remove_module`, `save_module_graph`, `load_module_graph`, `set_board_size`, `derive_placement_constraints`
 **PCB Placement**: `optimize_placement`
 **Schematic Inspection**: `load_schematic`, `get_schematic_state`, `list_component_pins`
@@ -53,8 +55,34 @@ in eeschema (File > Revert).
 3. **PCB Import**: User runs "Update PCB from Schematic" in KiCAD GUI
 4. **Layout**: `derive_placement_constraints` → `optimize_placement` for
    SA-based coarse placement → manual fine-tune → `render_pcb` to review
-5. **Routing**: `create_track`/`create_via` or Freerouting autorouter
+5. **Routing**: `autoroute` (one-step: DSN export → Freerouting → SES import
+   → zone refill) or `create_track`/`create_via` for manual routing
 6. **Validation**: `run_drc`/`run_erc` → fix → re-check
+7. **Iterate**: `save_checkpoint` → fix issues → `delete_all_tracks` →
+   re-route → `revert_board` if needed
+
+## Autorouting Pipeline
+
+`autoroute(max_passes, nets_to_route?)` runs the full pipeline:
+1. Export board to Specctra DSN via IPC (no AppImage/pcbnew needed)
+2. Run Freerouting CLI headless
+3. Import routed traces from .ses via IPC (single undo-able commit)
+4. Refill copper zones
+
+**Partial re-route**: `delete_tracks_by_net('["VCC"]')` then
+`autoroute(nets_to_route='["VCC"]')` — re-routes only specified nets,
+existing traces for other nets are locked in the DSN file.
+
+**Manual control**: `export_dsn` and `import_ses` are available separately.
+
+Freerouting binary: `~/Downloads/freerouting-2.0.1-linux-x64/bin/freerouting`
+
+## Board Management
+
+- `save_checkpoint(label)` — timestamped copy to `.checkpoints/` dir
+- `revert_board()` — reload from last saved file (instant in GUI)
+- `delete_all_tracks()` — wipe routing, keep placement + zones
+- `delete_tracks_by_net(nets)` — selective trace removal
 
 ## Schematic Layout Style
 
