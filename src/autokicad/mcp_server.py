@@ -734,6 +734,82 @@ def save_board() -> str:
     return "Board saved."
 
 
+# ── Placement Optimisation ──
+
+@mcp.tool()
+def optimize_placement(
+    constraints_json: str = "{}",
+    candidates: int = 3,
+    seed: int | None = None,
+    apply_result: bool = True,
+) -> dict:
+    """Run simulated-annealing coarse component placement on the current PCB.
+
+    Reads the board state (footprints, nets, outline), runs SA to minimise
+    total estimated wire length, and applies the result via IPC (with undo).
+
+    The LLM provides high-level constraints; all geometry is handled internally.
+
+    Args:
+        constraints_json: JSON string with placement constraints::
+
+            {
+              "locked": ["H1","H2","J1"],
+              "edge": {"J2": "north", "J3": "west"},
+              "side": {"U1": "front"},
+              "rotation": {"J1": [0], "J3": [0, 180]},
+              "groups": [
+                {"anchor": "U1", "members": ["C1","C2"], "max_distance_mm": 5.0}
+              ],
+              "net_weights": {"USB_D+": 3.0, "USB_D-": 3.0}
+            }
+
+        candidates: Number of independent SA runs (best wins). Default 3.
+        seed: Random seed for reproducibility (default: random).
+        apply_result: If True, apply placement to the live board via IPC.
+            If False, only return the scorecard (dry run).
+    """
+    from .placer.extract import extract_from_ipc
+    from .placer.optimizer import optimize, SAConfig
+    from .placer.apply import apply_via_ipc
+    from .placer.model import Constraints, GroupConstraint
+
+    # Parse constraints
+    cd = json.loads(constraints_json) if isinstance(constraints_json, str) else constraints_json
+    constraints = Constraints(
+        locked=cd.get("locked", []),
+        edge=cd.get("edge", {}),
+        side=cd.get("side", {}),
+        rotation=cd.get("rotation", {}),
+        groups=[
+            GroupConstraint(g["anchor"], g["members"], g["max_distance_mm"])
+            for g in cd.get("groups", [])
+        ],
+        net_weights=cd.get("net_weights", {}),
+    )
+
+    # Extract problem from live board
+    problem = extract_from_ipc(constraints)
+
+    # Configure and run SA
+    config = SAConfig(candidates=candidates)
+    if seed is not None:
+        config.seed = seed
+    result = optimize(problem, config)
+
+    # Apply to live board
+    apply_info = {}
+    if apply_result:
+        apply_info = apply_via_ipc(result, problem)
+
+    # Return scorecard (no raw geometry — LLM sees summary only)
+    scorecard = result.scorecard()
+    scorecard.update(apply_info)
+    scorecard["problem_summary"] = problem.summary()
+    scorecard["applied"] = apply_result
+    return scorecard
+
+
 # ── Schematic Inspection ──
 
 @mcp.tool()
