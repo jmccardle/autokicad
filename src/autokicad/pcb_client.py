@@ -46,6 +46,12 @@ def get_kicad() -> KiCad:
     return _kicad
 
 
+def reset():
+    """Force a fresh KiCad connection (clears stuck commits etc.)."""
+    global _kicad
+    _kicad = None
+
+
 def get_board() -> Board:
     """Return the currently open board in the PCB editor."""
     kicad = get_kicad()

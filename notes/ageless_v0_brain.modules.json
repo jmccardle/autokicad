@@ -1,0 +1,748 @@
+{
+  "name": "Ageless v0 Brain Board",
+  "description": "Carrier board for Pico 2 WH + display + IO expander + charger",
+  "board_width_mm": 90,
+  "board_height_mm": 70,
+  "modules": [
+    {
+      "name": "MCU",
+      "description": "Raspberry Pi Pico 2 WH \u2014 central controller",
+      "components": [
+        {
+          "ref": "M1",
+          "symbol": "MCU_RaspberryPi:Pico_WH",
+          "footprint": "Module:RaspberryPi_Pico",
+          "role": "anchor",
+          "purpose": "main controller"
+        },
+        {
+          "ref": "C1",
+          "symbol": "Device:C",
+          "value": "100nF",
+          "role": "bypass",
+          "near": "M1",
+          "max_distance_mm": 5,
+          "purpose": "VSYS decoupling"
+        },
+        {
+          "ref": "C2",
+          "symbol": "Device:C",
+          "value": "10uF",
+          "role": "bypass",
+          "near": "M1",
+          "max_distance_mm": 5,
+          "purpose": "3V3 bulk decoupling"
+        }
+      ],
+      "ports": [
+        {
+          "name": "SPI0_TX",
+          "net": "SPI0_TX",
+          "direction": "out"
+        },
+        {
+          "name": "SPI0_SCK",
+          "net": "SPI0_SCK",
+          "direction": "out"
+        },
+        {
+          "name": "SPI0_RX",
+          "net": "SPI0_RX",
+          "direction": "in"
+        },
+        {
+          "name": "DISP_CS",
+          "net": "DISP_CS",
+          "direction": "out"
+        },
+        {
+          "name": "DISP_DC",
+          "net": "DISP_DC",
+          "direction": "out"
+        },
+        {
+          "name": "DISP_RST",
+          "net": "DISP_RST",
+          "direction": "out"
+        },
+        {
+          "name": "DISP_BL",
+          "net": "DISP_BL",
+          "direction": "out"
+        },
+        {
+          "name": "SDA",
+          "net": "I2C0_SDA",
+          "direction": "bidir"
+        },
+        {
+          "name": "SCL",
+          "net": "I2C0_SCL",
+          "direction": "bidir"
+        },
+        {
+          "name": "VBAT_ADC",
+          "net": "VBAT_SENSE",
+          "direction": "in"
+        },
+        {
+          "name": "VSYS",
+          "net": "VSYS",
+          "direction": "power"
+        },
+        {
+          "name": "3V3",
+          "net": "3V3",
+          "direction": "power"
+        },
+        {
+          "name": "GND",
+          "net": "GND",
+          "direction": "power"
+        },
+        {
+          "name": "AUX_GPIO0",
+          "net": "AUX_GPIO0",
+          "direction": "out"
+        },
+        {
+          "name": "AUX_GPIO1",
+          "net": "AUX_GPIO1",
+          "direction": "out"
+        },
+        {
+          "name": "AUX_GPIO2",
+          "net": "AUX_GPIO2",
+          "direction": "out"
+        },
+        {
+          "name": "AUX_ADC",
+          "net": "AUX_ADC",
+          "direction": "out"
+        },
+        {
+          "name": "KB_ID",
+          "net": "KB_ID",
+          "direction": "in"
+        }
+      ],
+      "placement": {
+        "default_proximity_mm": 8
+      }
+    },
+    {
+      "name": "Display",
+      "description": "ILI9341 3.2\" TFT SPI display module header",
+      "components": [
+        {
+          "ref": "J1",
+          "symbol": "Connector_Generic:Conn_01x14",
+          "footprint": "Connector_PinSocket_2.54mm:PinSocket_1x14_P2.54mm_Vertical",
+          "role": "connector",
+          "purpose": "display module header"
+        },
+        {
+          "ref": "C3",
+          "symbol": "Device:C",
+          "value": "100nF",
+          "role": "bypass",
+          "near": "J1",
+          "max_distance_mm": 5,
+          "purpose": "display VCC decoupling"
+        },
+        {
+          "ref": "R1",
+          "symbol": "Device:R",
+          "value": "10",
+          "role": "passive",
+          "purpose": "backlight current limit"
+        }
+      ],
+      "ports": [
+        {
+          "name": "MOSI",
+          "net": "SPI0_TX",
+          "direction": "in"
+        },
+        {
+          "name": "SCK",
+          "net": "SPI0_SCK",
+          "direction": "in"
+        },
+        {
+          "name": "MISO",
+          "net": "SPI0_RX",
+          "direction": "out"
+        },
+        {
+          "name": "CS",
+          "net": "DISP_CS",
+          "direction": "in"
+        },
+        {
+          "name": "DC",
+          "net": "DISP_DC",
+          "direction": "in"
+        },
+        {
+          "name": "RST",
+          "net": "DISP_RST",
+          "direction": "in"
+        },
+        {
+          "name": "BL",
+          "net": "DISP_BL",
+          "direction": "in"
+        },
+        {
+          "name": "VCC",
+          "net": "3V3",
+          "direction": "power"
+        },
+        {
+          "name": "GND",
+          "net": "GND",
+          "direction": "power"
+        }
+      ],
+      "placement": {
+        "board_edge": "west",
+        "default_proximity_mm": 8
+      }
+    },
+    {
+      "name": "IO Expander",
+      "description": "PCF8575 I2C IO expander module for keyboard matrix",
+      "components": [
+        {
+          "ref": "M3",
+          "symbol": "Interface_I2C:PCF8575",
+          "footprint": "Module:PCF8575_Breakout",
+          "role": "anchor",
+          "purpose": "16-bit IO expander"
+        },
+        {
+          "ref": "C4",
+          "symbol": "Device:C",
+          "value": "100nF",
+          "role": "bypass",
+          "near": "M3",
+          "max_distance_mm": 5,
+          "purpose": "IO expander decoupling"
+        }
+      ],
+      "ports": [
+        {
+          "name": "SDA",
+          "net": "I2C0_SDA",
+          "direction": "bidir"
+        },
+        {
+          "name": "SCL",
+          "net": "I2C0_SCL",
+          "direction": "bidir"
+        },
+        {
+          "name": "P00",
+          "net": "MTX_ROW0",
+          "direction": "out"
+        },
+        {
+          "name": "P01",
+          "net": "MTX_ROW1",
+          "direction": "out"
+        },
+        {
+          "name": "P02",
+          "net": "MTX_ROW2",
+          "direction": "out"
+        },
+        {
+          "name": "P03",
+          "net": "MTX_ROW3",
+          "direction": "out"
+        },
+        {
+          "name": "P04",
+          "net": "MTX_ROW4",
+          "direction": "out"
+        },
+        {
+          "name": "P05",
+          "net": "MTX_ROW5",
+          "direction": "out"
+        },
+        {
+          "name": "P06",
+          "net": "MTX_ROW6",
+          "direction": "out"
+        },
+        {
+          "name": "P07",
+          "net": "MTX_ROW7",
+          "direction": "out"
+        },
+        {
+          "name": "P10",
+          "net": "MTX_COL0",
+          "direction": "in"
+        },
+        {
+          "name": "P11",
+          "net": "MTX_COL1",
+          "direction": "in"
+        },
+        {
+          "name": "P12",
+          "net": "MTX_COL2",
+          "direction": "in"
+        },
+        {
+          "name": "P13",
+          "net": "MTX_COL3",
+          "direction": "in"
+        },
+        {
+          "name": "P14",
+          "net": "MTX_COL4",
+          "direction": "in"
+        },
+        {
+          "name": "P15",
+          "net": "MTX_COL5",
+          "direction": "in"
+        },
+        {
+          "name": "P16",
+          "net": "MTX_COL6",
+          "direction": "in"
+        },
+        {
+          "name": "VCC",
+          "net": "3V3",
+          "direction": "power"
+        },
+        {
+          "name": "GND",
+          "net": "GND",
+          "direction": "power"
+        }
+      ],
+      "placement": {
+        "default_proximity_mm": 8
+      }
+    },
+    {
+      "name": "Battery Charger",
+      "description": "TP4057 USB-C LiPo charge module with DW01 protection",
+      "components": [
+        {
+          "ref": "M4",
+          "symbol": "Battery_Management:TP4057",
+          "footprint": "Module:TP4057_USB-C_Charge",
+          "role": "anchor",
+          "purpose": "LiPo charger + protection"
+        }
+      ],
+      "ports": [
+        {
+          "name": "VSYS_OUT",
+          "net": "VSYS",
+          "direction": "power"
+        },
+        {
+          "name": "GND",
+          "net": "GND",
+          "direction": "power"
+        },
+        {
+          "name": "BAT+",
+          "net": "VBAT+",
+          "direction": "power"
+        },
+        {
+          "name": "BAT-",
+          "net": "VBAT-",
+          "direction": "power"
+        }
+      ],
+      "placement": {
+        "board_edge": "south",
+        "default_proximity_mm": 10
+      }
+    },
+    {
+      "name": "Battery Monitor",
+      "description": "Voltage divider for battery ADC measurement",
+      "components": [
+        {
+          "ref": "R3",
+          "symbol": "Device:R",
+          "value": "100k",
+          "role": "passive",
+          "purpose": "upper divider VSYS\u2192sense"
+        },
+        {
+          "ref": "R4",
+          "symbol": "Device:R",
+          "value": "100k",
+          "role": "passive",
+          "purpose": "lower divider sense\u2192GND"
+        },
+        {
+          "ref": "C7",
+          "symbol": "Device:C",
+          "value": "100nF",
+          "role": "bypass",
+          "near": "R3",
+          "max_distance_mm": 5,
+          "purpose": "ADC filter cap"
+        }
+      ],
+      "ports": [
+        {
+          "name": "VSYS",
+          "net": "VSYS",
+          "direction": "power"
+        },
+        {
+          "name": "SENSE",
+          "net": "VBAT_SENSE",
+          "direction": "out"
+        },
+        {
+          "name": "GND",
+          "net": "GND",
+          "direction": "power"
+        }
+      ],
+      "placement": {
+        "default_proximity_mm": 8
+      }
+    },
+    {
+      "name": "Keyboard Connector",
+      "description": "2x13 header for swappable keyboard modules",
+      "components": [
+        {
+          "ref": "J2",
+          "symbol": "Connector_Generic:Conn_02x13",
+          "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x13_P2.54mm_Vertical",
+          "role": "connector",
+          "purpose": "keyboard module socket"
+        },
+        {
+          "ref": "R5",
+          "symbol": "Device:R",
+          "value": "10k",
+          "role": "passive",
+          "purpose": "KB_ID pull-up to 3V3"
+        }
+      ],
+      "ports": [
+        {
+          "name": "ROW0",
+          "net": "MTX_ROW0",
+          "direction": "bidir"
+        },
+        {
+          "name": "ROW1",
+          "net": "MTX_ROW1",
+          "direction": "bidir"
+        },
+        {
+          "name": "ROW2",
+          "net": "MTX_ROW2",
+          "direction": "bidir"
+        },
+        {
+          "name": "ROW3",
+          "net": "MTX_ROW3",
+          "direction": "bidir"
+        },
+        {
+          "name": "ROW4",
+          "net": "MTX_ROW4",
+          "direction": "bidir"
+        },
+        {
+          "name": "ROW5",
+          "net": "MTX_ROW5",
+          "direction": "bidir"
+        },
+        {
+          "name": "ROW6",
+          "net": "MTX_ROW6",
+          "direction": "bidir"
+        },
+        {
+          "name": "ROW7",
+          "net": "MTX_ROW7",
+          "direction": "bidir"
+        },
+        {
+          "name": "COL0",
+          "net": "MTX_COL0",
+          "direction": "bidir"
+        },
+        {
+          "name": "COL1",
+          "net": "MTX_COL1",
+          "direction": "bidir"
+        },
+        {
+          "name": "COL2",
+          "net": "MTX_COL2",
+          "direction": "bidir"
+        },
+        {
+          "name": "COL3",
+          "net": "MTX_COL3",
+          "direction": "bidir"
+        },
+        {
+          "name": "COL4",
+          "net": "MTX_COL4",
+          "direction": "bidir"
+        },
+        {
+          "name": "COL5",
+          "net": "MTX_COL5",
+          "direction": "bidir"
+        },
+        {
+          "name": "COL6",
+          "net": "MTX_COL6",
+          "direction": "bidir"
+        },
+        {
+          "name": "KB_ID",
+          "net": "KB_ID",
+          "direction": "in"
+        },
+        {
+          "name": "AUX_GPIO0",
+          "net": "AUX_GPIO0",
+          "direction": "bidir"
+        },
+        {
+          "name": "AUX_GPIO1",
+          "net": "AUX_GPIO1",
+          "direction": "bidir"
+        },
+        {
+          "name": "AUX_GPIO2",
+          "net": "AUX_GPIO2",
+          "direction": "bidir"
+        },
+        {
+          "name": "AUX_ADC",
+          "net": "AUX_ADC",
+          "direction": "bidir"
+        },
+        {
+          "name": "3V3",
+          "net": "3V3",
+          "direction": "power"
+        },
+        {
+          "name": "GND",
+          "net": "GND",
+          "direction": "power"
+        }
+      ],
+      "placement": {
+        "board_edge": "east",
+        "default_proximity_mm": 10.0
+      }
+    },
+    {
+      "name": "Mounting",
+      "description": "Board mounting holes",
+      "components": [
+        {
+          "ref": "H1",
+          "symbol": "Mechanical:MountingHole",
+          "role": "mechanical"
+        },
+        {
+          "ref": "H2",
+          "symbol": "Mechanical:MountingHole",
+          "role": "mechanical"
+        },
+        {
+          "ref": "H3",
+          "symbol": "Mechanical:MountingHole",
+          "role": "mechanical"
+        },
+        {
+          "ref": "H4",
+          "symbol": "Mechanical:MountingHole",
+          "role": "mechanical"
+        }
+      ],
+      "ports": [],
+      "placement": {
+        "keep_together": false,
+        "default_proximity_mm": 10.0
+      }
+    }
+  ],
+  "connections": [
+    {
+      "from": "MCU.SPI0_TX",
+      "to": "Display.MOSI",
+      "net": "SPI0_TX"
+    },
+    {
+      "from": "MCU.SPI0_SCK",
+      "to": "Display.SCK",
+      "net": "SPI0_SCK"
+    },
+    {
+      "from": "Display.MISO",
+      "to": "MCU.SPI0_RX",
+      "net": "SPI0_RX"
+    },
+    {
+      "from": "MCU.DISP_CS",
+      "to": "Display.CS",
+      "net": "DISP_CS"
+    },
+    {
+      "from": "MCU.DISP_DC",
+      "to": "Display.DC",
+      "net": "DISP_DC"
+    },
+    {
+      "from": "MCU.DISP_RST",
+      "to": "Display.RST",
+      "net": "DISP_RST"
+    },
+    {
+      "from": "MCU.DISP_BL",
+      "to": "Display.BL",
+      "net": "DISP_BL"
+    },
+    {
+      "from": "MCU.SDA",
+      "to": "IO Expander.SDA",
+      "net": "I2C0_SDA"
+    },
+    {
+      "from": "MCU.SCL",
+      "to": "IO Expander.SCL",
+      "net": "I2C0_SCL"
+    },
+    {
+      "from": "IO Expander.P00",
+      "to": "Keyboard Connector.ROW0",
+      "net": "MTX_ROW0"
+    },
+    {
+      "from": "IO Expander.P01",
+      "to": "Keyboard Connector.ROW1",
+      "net": "MTX_ROW1"
+    },
+    {
+      "from": "IO Expander.P02",
+      "to": "Keyboard Connector.ROW2",
+      "net": "MTX_ROW2"
+    },
+    {
+      "from": "IO Expander.P03",
+      "to": "Keyboard Connector.ROW3",
+      "net": "MTX_ROW3"
+    },
+    {
+      "from": "IO Expander.P04",
+      "to": "Keyboard Connector.ROW4",
+      "net": "MTX_ROW4"
+    },
+    {
+      "from": "IO Expander.P05",
+      "to": "Keyboard Connector.ROW5",
+      "net": "MTX_ROW5"
+    },
+    {
+      "from": "IO Expander.P06",
+      "to": "Keyboard Connector.ROW6",
+      "net": "MTX_ROW6"
+    },
+    {
+      "from": "IO Expander.P07",
+      "to": "Keyboard Connector.ROW7",
+      "net": "MTX_ROW7"
+    },
+    {
+      "from": "IO Expander.P10",
+      "to": "Keyboard Connector.COL0",
+      "net": "MTX_COL0"
+    },
+    {
+      "from": "IO Expander.P11",
+      "to": "Keyboard Connector.COL1",
+      "net": "MTX_COL1"
+    },
+    {
+      "from": "IO Expander.P12",
+      "to": "Keyboard Connector.COL2",
+      "net": "MTX_COL2"
+    },
+    {
+      "from": "IO Expander.P13",
+      "to": "Keyboard Connector.COL3",
+      "net": "MTX_COL3"
+    },
+    {
+      "from": "IO Expander.P14",
+      "to": "Keyboard Connector.COL4",
+      "net": "MTX_COL4"
+    },
+    {
+      "from": "IO Expander.P15",
+      "to": "Keyboard Connector.COL5",
+      "net": "MTX_COL5"
+    },
+    {
+      "from": "IO Expander.P16",
+      "to": "Keyboard Connector.COL6",
+      "net": "MTX_COL6"
+    },
+    {
+      "from": "MCU.AUX_GPIO0",
+      "to": "Keyboard Connector.AUX_GPIO0",
+      "net": "AUX_GPIO0"
+    },
+    {
+      "from": "MCU.AUX_GPIO1",
+      "to": "Keyboard Connector.AUX_GPIO1",
+      "net": "AUX_GPIO1"
+    },
+    {
+      "from": "MCU.AUX_GPIO2",
+      "to": "Keyboard Connector.AUX_GPIO2",
+      "net": "AUX_GPIO2"
+    },
+    {
+      "from": "MCU.AUX_ADC",
+      "to": "Keyboard Connector.AUX_ADC",
+      "net": "AUX_ADC"
+    },
+    {
+      "from": "MCU.KB_ID",
+      "to": "Keyboard Connector.KB_ID",
+      "net": "KB_ID"
+    },
+    {
+      "from": "Battery Charger.VSYS_OUT",
+      "to": "MCU.VSYS",
+      "net": "VSYS"
+    },
+    {
+      "from": "Battery Monitor.SENSE",
+      "to": "MCU.VBAT_ADC",
+      "net": "VBAT_SENSE"
+    }
+  ]
+}

@@ -567,8 +567,29 @@ def batch_move_footprints(moves: str) -> list[dict]:
             f"Available: {sorted(fp_map.keys())}"
         )
 
-    commit = board.begin_commit()
-    board.update_items(*targets)
+    try:
+        commit = board.begin_commit()
+    except Exception:
+        # Stale commit from a previous failed call — reconnect and retry
+        pcb_client.reset()
+        board = pcb_client.get_board()
+        # Re-lookup footprints on the fresh board
+        footprints = board.get_footprints()
+        fp_map2 = {_field_text(fp.reference_field): fp for fp in footprints}
+        targets = []
+        for m in move_list:
+            ref = m["reference"]
+            fp = fp_map2.get(ref)
+            if fp is None:
+                continue
+            fp.position = Vector2.from_xy_mm(m["x_mm"], m["y_mm"])
+            if "orientation_deg" in m and m["orientation_deg"] is not None:
+                fp.orientation = Angle.from_degrees(m["orientation_deg"])
+            targets.append(fp)
+        commit = board.begin_commit()
+
+    for t in targets:
+        board.update_items(t)
     board.push_commit(commit, f"Batch move {len(targets)} footprints")
 
     return results
@@ -1010,7 +1031,7 @@ def export_dsn(
 
     board = pcb_client.get_board()
     if not output_path:
-        doc = Path(board.document.path)
+        doc = Path(board.document.board_filename)
         output_path = str(doc.with_suffix(".dsn"))
 
     net_set = None

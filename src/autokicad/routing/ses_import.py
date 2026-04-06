@@ -322,7 +322,8 @@ def import_ses(
             logger.warning(f"Unknown layer '{wire.layer}', skipping wire")
             continue
 
-        width_nm = _um_to_nm(wire.width_um)
+        res = routes.resolution_value  # typically 10 → coords in 0.1um
+        width_nm = _um_to_nm(wire.width_um / res)
         nets_routed.add(wire.net)
 
         # Create track segments between consecutive points
@@ -331,9 +332,10 @@ def import_ses(
             x2, y2 = wire.points[i + 1]
 
             track = Track()
+            # SES coords are in (1/res) um; convert to mm: x / res / 1000
             # SES Y is inverted relative to KiCAD
-            track.start = Vector2.from_xy_mm(x1 / 1000, -y1 / 1000)
-            track.end = Vector2.from_xy_mm(x2 / 1000, -y2 / 1000)
+            track.start = Vector2.from_xy_mm(x1 / res / 1000, -y1 / res / 1000)
+            track.end = Vector2.from_xy_mm(x2 / res / 1000, -y2 / res / 1000)
             track.width = width_nm
             track.layer = layer_id
             track.net = net_obj
@@ -347,13 +349,14 @@ def import_ses(
 
         diameter_um, drill_um = _parse_via_padstack(via.padstack)
         nets_routed.add(via.net)
+        res = routes.resolution_value
 
         v = Via()
-        # SES Y is inverted relative to KiCAD
-        v.position = Vector2.from_xy_mm(via.x_um / 1000, -via.y_um / 1000)
+        # SES coords are in (1/res) um; convert to mm
+        v.position = Vector2.from_xy_mm(via.x_um / res / 1000, -via.y_um / res / 1000)
         v.net = net_obj
-        v.diameter = _um_to_nm(diameter_um)
-        v.drill_diameter = _um_to_nm(drill_um)
+        v.diameter = _um_to_nm(diameter_um / res)
+        v.drill_diameter = _um_to_nm(drill_um / res)
         via_items.append(v)
 
     # Apply to board in a single commit

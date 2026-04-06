@@ -95,6 +95,57 @@ def _get_active_copper_layers(board: Board) -> list[tuple[int, str, int]]:
 
 # ── Board outline ───────────────────────────────────────────────────
 
+
+def _extract_rect_from_pcb(board: Board) -> list:
+    """Fallback: parse the PCB file for gr_rect on Edge.Cuts.
+
+    KiCAD's IPC API may not return gr_rect via get_shapes().
+    We read the .kicad_pcb file and extract rectangle corners directly.
+    Returns list of segment tuples compatible with _chain_segments().
+    """
+    import re
+
+    try:
+        content = board.get_as_string()
+    except Exception:
+        return []
+
+    # Find gr_rect blocks on Edge.Cuts
+    # Pattern: (gr_rect (start X Y) (end X Y) ... (layer "Edge.Cuts") ...)
+    rect_pattern = re.compile(
+        r'\(gr_rect\s+'
+        r'\(start\s+([\d.]+)\s+([\d.]+)\)\s*'
+        r'\(end\s+([\d.]+)\s+([\d.]+)\)',
+        re.DOTALL,
+    )
+    for m in rect_pattern.finditer(content):
+        # Check this rect is on Edge.Cuts (look ahead in the same block)
+        block_start = m.start()
+        # Find the matching closing paren (approximate: next 500 chars)
+        block = content[block_start:block_start + 500]
+        if '"Edge.Cuts"' not in block:
+            continue
+
+        x1 = int(float(m.group(1)) * 1_000_000)  # mm to nm
+        y1 = int(float(m.group(2)) * 1_000_000)
+        x2 = int(float(m.group(3)) * 1_000_000)
+        y2 = int(float(m.group(4)) * 1_000_000)
+
+        # Decompose rectangle into 4 line segments
+        tl = (x1, y1)
+        tr = (x2, y1)
+        br = (x2, y2)
+        bl = (x1, y2)
+        return [
+            (tl, tr),
+            (tr, br),
+            (br, bl),
+            (bl, tl),
+        ]
+
+    return []
+
+
 def _extract_outline(board: Board) -> list[tuple[str, str]]:
     """Extract board outline as list of (x_um, y_um) DSN coordinate pairs.
 
@@ -114,6 +165,10 @@ def _extract_outline(board: Board) -> list[tuple[str, str]]:
             sx, sy = s.start.x, s.start.y
             ex, ey = s.end.x, s.end.y
             segments.append(((sx, sy), (ex, ey)))
+
+    if not segments:
+        # Fallback: parse the .kicad_pcb file for gr_rect on Edge.Cuts
+        segments = _extract_rect_from_pcb(board)
 
     if not segments:
         raise ValueError(
@@ -217,12 +272,15 @@ def _build_padstack_name(
     """Build a KiCAD-style padstack name from pad properties."""
     bracket = _layer_bracket_code(pad_layers, copper_layers)
 
-    # Get the first layer's shape info
-    if padstack_proto.layers:
-        psl = padstack_proto.layers[0]
+    # Get the first copper layer's shape info
+    # kipy uses .copper_layers (PadStackLayer objects with shape/size)
+    # not .layers (which is just a list of layer enum ints)
+    cl = padstack_proto.copper_layers
+    if cl:
+        psl = cl[0]
         shape = psl.shape
-        w = psl.size.x_nm
-        h = psl.size.y_nm
+        w = psl.size.x
+        h = psl.size.y
     else:
         shape = bt.PSS_CIRCLE
         w = h = 1000_000  # 1mm fallback
@@ -260,26 +318,26 @@ def _make_padstack_shapes(
         if enum_val not in pad_layers:
             continue
 
-        if not padstack_proto.layers:
+        if not padstack_proto.copper_layers:
             continue
 
-        # Find the matching padstack layer
+        # Find the matching padstack copper layer
         psl = None
-        for layer in padstack_proto.layers:
-            if layer.layer == enum_val:
-                psl = layer
+        for cl in padstack_proto.copper_layers:
+            if cl.layer == enum_val:
+                psl = cl
                 break
         if psl is None:
             # Use first layer definition (common for all-layer pads)
-            psl = padstack_proto.layers[0]
+            psl = padstack_proto.copper_layers[0]
 
         shape_type = psl.shape
-        w = psl.size.x_nm
-        h = psl.size.y_nm
+        w = psl.size.x
+        h = psl.size.y
         w_um = abs(_nm_to_um(w))
         h_um = abs(_nm_to_um(h))
-        ox = _nm_to_um(psl.offset.x_nm) if psl.offset.x_nm else 0
-        oy = -_nm_to_um(psl.offset.y_nm) if psl.offset.y_nm else 0  # Y negated
+        ox = _nm_to_um(psl.offset.x) if psl.offset.x else 0
+        oy = -_nm_to_um(psl.offset.y) if psl.offset.y else 0  # Y negated
 
         ln = _quote(dsn_name)
 
@@ -451,17 +509,16 @@ def export_dsn(
 
     for fp in footprints:
         ref = ""
-        for t in fp.texts:
-            if hasattr(t, "type") and str(t.type) == "0":  # Reference field
-                ref = t.text if hasattr(t, "text") else ""
-                break
+        if hasattr(fp, "reference_field"):
+            rf = fp.reference_field
+            ref = rf.text.value if hasattr(rf, "text") else str(rf)
         if not ref:
-            # Try reference_field
-            if hasattr(fp, "reference_field"):
-                rf = fp.reference_field
-                ref = rf.text if hasattr(rf, "text") else str(rf)
-            if not ref:
-                continue
+            for t in getattr(fp, "texts", []):
+                if hasattr(t, "type") and str(t.type) == "0":
+                    ref = t.text.value if hasattr(t, "text") else ""
+                    break
+        if not ref:
+            continue
 
         fp_pos_x = fp.position.x if hasattr(fp, "position") else 0
         fp_pos_y = fp.position.y if hasattr(fp, "position") else 0
@@ -476,7 +533,11 @@ def export_dsn(
         if hasattr(fp, "definition"):
             defn = fp.definition
             if hasattr(defn, "id"):
-                image_id = defn.id
+                lid = defn.id
+                if hasattr(lid, "name"):
+                    image_id = f"{lid.library}:{lid.name}"
+                else:
+                    image_id = str(lid)
         if not image_id:
             image_id = ref  # fallback
 
@@ -486,7 +547,7 @@ def export_dsn(
         cos_a = math.cos(angle_rad)
         sin_a = math.sin(angle_rad)
 
-        for pad in fp.pads:
+        for pad in fp.definition.pads:
             pad_num = pad.number if hasattr(pad, "number") else ""
             if not pad_num:
                 continue
@@ -500,11 +561,11 @@ def export_dsn(
                     # Through-hole: on all copper layers
                     pad_layers = {e for e, _, _ in copper_layers}
                 elif pad_type == bt.PT_SMD:
-                    # SMD: determine from padstack layers or footprint side
-                    if padstack_proto.layers:
-                        for psl in padstack_proto.layers:
-                            if psl.layer in layer_enum_to_name:
-                                pad_layers.add(psl.layer)
+                    # SMD: determine from padstack copper layers or footprint side
+                    if padstack_proto.copper_layers:
+                        for cl in padstack_proto.copper_layers:
+                            if cl.layer in layer_enum_to_name:
+                                pad_layers.add(cl.layer)
                     if not pad_layers:
                         # Default to footprint side
                         if fp_side == "back":
@@ -551,14 +612,20 @@ def export_dsn(
             rel_x_um = _fmt(_nm_to_um(rel_x))
             rel_y_um = _fmt(-_nm_to_um(rel_y))
 
-            pins.append((pad_num, ps_name, rel_x_um, rel_y_um))
+            pin_entry = (pad_num, ps_name, rel_x_um, rel_y_um)
+            if pin_entry not in pins:  # Deduplicate (switches have 2 pads per pin)
+                pins.append(pin_entry)
 
         # Store footprint data for placement and image sections
         value = ""
-        for t in fp.texts:
-            if hasattr(t, "type") and str(t.type) == "1":  # Value field
-                value = t.text if hasattr(t, "text") else ""
-                break
+        if hasattr(fp, "value_field"):
+            vf = fp.value_field
+            value = vf.text.value if hasattr(vf, "text") else str(vf)
+        if not value:
+            for t in getattr(fp, "texts", []):
+                if hasattr(t, "type") and str(t.type) == "1":
+                    value = t.text.value if hasattr(t, "text") else ""
+                    break
 
         fp_data[ref] = {
             "image_id": image_id,
@@ -604,16 +671,17 @@ def export_dsn(
                 fp_ref = ""
                 if hasattr(fp, "reference_field"):
                     rf = fp.reference_field
-                    fp_ref = rf.text if hasattr(rf, "text") else str(rf)
-                for t in fp.texts:
-                    if hasattr(t, "type") and str(t.type) == "0":
-                        fp_ref = t.text if hasattr(t, "text") else ""
-                        break
+                    fp_ref = rf.text.value if hasattr(rf, "text") else str(rf)
+                if not fp_ref:
+                    for t in getattr(fp, "texts", []):
+                        if hasattr(t, "type") and str(t.type) == "0":
+                            fp_ref = t.text.value if hasattr(t, "text") else ""
+                            break
                 if fp_ref == ref:
                     fp_obj = fp
                     break
             if fp_obj:
-                for pad in fp_obj.pads:
+                for pad in fp_obj.definition.pads:
                     pn = pad.number if hasattr(pad, "number") else ""
                     if pn == pad_num:
                         net_name = pad.net.name if pad.net else ""
@@ -622,7 +690,10 @@ def export_dsn(
                         break
 
     # ── Emit DSN ──
-    doc_path = board.document.path if hasattr(board, "document") else "board.dsn"
+    try:
+        doc_path = board.document.board_filename
+    except Exception:
+        doc_path = "board.dsn"
     out.write(f"(pcb {_quote(str(doc_path))}\n")
 
     # Parser
@@ -723,7 +794,7 @@ def export_dsn(
             continue
         if nets_to_route and net_name not in nets_to_route:
             continue
-        pin_str = " ".join(_quote(p) for p in sorted(pins))
+        pin_str = " ".join(_quote(p) for p in sorted(set(pins)))
         out.write(f"    (net {_quote(net_name)}\n")
         out.write(f"      (pins {pin_str})\n")
         out.write("    )\n")
