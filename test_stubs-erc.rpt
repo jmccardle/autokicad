@@ -1,0 +1,40 @@
+ERC report (2026-04-08T14:37:11, Encoding UTF8)
+Report includes: Errors, Warnings
+
+***** Sheet /
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(60.96 mm, 48.26 mm): Symbol SW1 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(60.96 mm, 58.42 mm): Symbol D1 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(81.28 mm, 48.26 mm): Symbol SW2 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(60.96 mm, 73.66 mm): Symbol SW3 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(81.28 mm, 58.42 mm): Symbol D2 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(60.96 mm, 83.82 mm): Symbol D3 [D_Small]
+[multiple_net_names]: Both MTX_COL0 and MTX_COL1 are attached to the same items; MTX_COL0 will be used in the netlist
+    ; warning
+    @(60.96 mm, 66.04 mm): Label 'MTX_COL0'
+    @(81.28 mm, 66.04 mm): Label 'MTX_COL1'
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(81.28 mm, 73.66 mm): Symbol SW4 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(81.28 mm, 83.82 mm): Symbol D4 [D_Small]
+
+ ** ERC messages: 9  Errors 0  Warnings 9
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters

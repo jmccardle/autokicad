@@ -1,0 +1,108 @@
+ERC report (2026-04-08T14:32:57, Encoding UTF8)
+Report includes: Errors, Warnings
+
+***** Sheet /
+[label_dangling]: Label not connected
+    ; error
+    @(45.72 mm, 40.64 mm): Label 'MTX_ROW0'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(60.96 mm, 43.18 mm): Symbol SW1 Pin 1 [1, Passive, Line]
+[label_dangling]: Label not connected
+    ; error
+    @(71.12 mm, 30.48 mm): Label 'MTX_COL0'
+[label_dangling]: Label not connected
+    ; error
+    @(45.72 mm, 66.04 mm): Label 'MTX_ROW1'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(60.96 mm, 60.96 mm): Symbol D1 Pin 2 [A, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(60.96 mm, 68.58 mm): Symbol SW3 Pin 1 [1, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(81.28 mm, 43.18 mm): Symbol SW2 Pin 1 [1, Passive, Line]
+[label_dangling]: Label not connected
+    ; error
+    @(91.44 mm, 30.48 mm): Label 'MTX_COL1'
+[pin_not_connected]: Pin not connected
+    ; error
+    @(81.28 mm, 60.96 mm): Symbol D2 Pin 2 [A, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(60.96 mm, 86.36 mm): Symbol D3 Pin 2 [A, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(81.28 mm, 68.58 mm): Symbol SW4 Pin 1 [1, Passive, Line]
+[pin_not_connected]: Pin not connected
+    ; error
+    @(81.28 mm, 86.36 mm): Symbol D4 Pin 2 [A, Passive, Line]
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(60.96 mm, 40.64 mm): Vertical Wire, length 2.54 mm
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(60.96 mm, 48.26 mm): Symbol SW1 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(60.96 mm, 58.42 mm): Symbol D1 [D_Small]
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(60.96 mm, 66.04 mm): Vertical Wire, length 2.54 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(81.28 mm, 40.64 mm): Vertical Wire, length 2.54 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(60.96 mm, 60.96 mm): Horizontal Wire, length 10.16 mm
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(81.28 mm, 48.26 mm): Symbol SW2 [SW_Push]
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(45.72 mm, 40.64 mm): Horizontal Wire, length 40.64 mm
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(60.96 mm, 73.66 mm): Symbol SW3 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(81.28 mm, 58.42 mm): Symbol D2 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(60.96 mm, 83.82 mm): Symbol D3 [D_Small]
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(81.28 mm, 66.04 mm): Vertical Wire, length 2.54 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(45.72 mm, 66.04 mm): Horizontal Wire, length 40.64 mm
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(81.28 mm, 73.66 mm): Symbol SW4 [SW_Push]
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(81.28 mm, 60.96 mm): Horizontal Wire, length 10.16 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(60.96 mm, 86.36 mm): Horizontal Wire, length 10.16 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(71.12 mm, 30.48 mm): Vertical Wire, length 60.96 mm
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(81.28 mm, 83.82 mm): Symbol D4 [D_Small]
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(81.28 mm, 86.36 mm): Horizontal Wire, length 10.16 mm
+[unconnected_wire_endpoint]: Unconnected wire endpoint
+    ; warning
+    @(91.44 mm, 30.48 mm): Vertical Wire, length 60.96 mm
+
+ ** ERC messages: 32  Errors 12  Warnings 20
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters

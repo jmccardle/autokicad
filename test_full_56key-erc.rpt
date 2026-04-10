@@ -1,0 +1,369 @@
+ERC report (2026-04-08T14:38:29, Encoding UTF8)
+Report includes: Errors, Warnings
+
+***** Sheet /
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(60.96 mm, 48.26 mm): Symbol SW1 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(60.96 mm, 58.42 mm): Symbol D1 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(81.28 mm, 48.26 mm): Symbol SW2 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(60.96 mm, 73.66 mm): Symbol SW8 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(81.28 mm, 58.42 mm): Symbol D2 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(60.96 mm, 83.82 mm): Symbol D8 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(81.28 mm, 73.66 mm): Symbol SW9 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(101.60 mm, 48.26 mm): Symbol SW3 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(60.96 mm, 99.06 mm): Symbol SW15 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(81.28 mm, 83.82 mm): Symbol D9 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(101.60 mm, 58.42 mm): Symbol D3 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(60.96 mm, 109.22 mm): Symbol D15 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(101.60 mm, 73.66 mm): Symbol SW10 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(81.28 mm, 99.06 mm): Symbol SW16 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(121.92 mm, 48.26 mm): Symbol SW4 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(101.60 mm, 83.82 mm): Symbol D10 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(121.92 mm, 58.42 mm): Symbol D4 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(81.28 mm, 109.22 mm): Symbol D16 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(60.96 mm, 124.46 mm): Symbol SW22 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(101.60 mm, 99.06 mm): Symbol SW17 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(121.92 mm, 73.66 mm): Symbol SW11 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(60.96 mm, 134.62 mm): Symbol D22 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(121.92 mm, 83.82 mm): Symbol D11 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(81.28 mm, 124.46 mm): Symbol SW23 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(101.60 mm, 109.22 mm): Symbol D17 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(142.24 mm, 48.26 mm): Symbol SW5 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(142.24 mm, 58.42 mm): Symbol D5 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(121.92 mm, 99.06 mm): Symbol SW18 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(81.28 mm, 134.62 mm): Symbol D23 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(142.24 mm, 73.66 mm): Symbol SW12 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(101.60 mm, 124.46 mm): Symbol SW24 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(60.96 mm, 149.86 mm): Symbol SW29 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(121.92 mm, 109.22 mm): Symbol D18 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(142.24 mm, 83.82 mm): Symbol D12 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(101.60 mm, 134.62 mm): Symbol D24 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(162.56 mm, 48.26 mm): Symbol SW6 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(81.28 mm, 149.86 mm): Symbol SW30 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(60.96 mm, 160.02 mm): Symbol D29 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(162.56 mm, 58.42 mm): Symbol D6 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(142.24 mm, 99.06 mm): Symbol SW19 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(121.92 mm, 124.46 mm): Symbol SW25 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(162.56 mm, 73.66 mm): Symbol SW13 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(142.24 mm, 109.22 mm): Symbol D19 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(81.28 mm, 160.02 mm): Symbol D30 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(101.60 mm, 149.86 mm): Symbol SW31 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(121.92 mm, 134.62 mm): Symbol D25 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(162.56 mm, 83.82 mm): Symbol D13 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(60.96 mm, 175.26 mm): Symbol SW36 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(142.24 mm, 124.46 mm): Symbol SW26 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(182.88 mm, 48.26 mm): Symbol SW7 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(101.60 mm, 160.02 mm): Symbol D31 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(162.56 mm, 99.06 mm): Symbol SW20 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(182.88 mm, 58.42 mm): Symbol D7 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(81.28 mm, 175.26 mm): Symbol SW37 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(60.96 mm, 185.42 mm): Symbol D36 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(142.24 mm, 134.62 mm): Symbol D26 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(182.88 mm, 73.66 mm): Symbol SW14 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(182.88 mm, 83.82 mm): Symbol D14 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(81.28 mm, 185.42 mm): Symbol D37 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(101.60 mm, 175.26 mm): Symbol SW38 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(162.56 mm, 124.46 mm): Symbol SW27 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(142.24 mm, 149.86 mm): Symbol SW33 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(182.88 mm, 99.06 mm): Symbol SW21 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(60.96 mm, 200.66 mm): Symbol SW43 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(162.56 mm, 134.62 mm): Symbol D27 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(101.60 mm, 185.42 mm): Symbol D38 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(182.88 mm, 109.22 mm): Symbol D21 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(121.92 mm, 175.26 mm): Symbol SW39 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(142.24 mm, 160.02 mm): Symbol D33 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(81.28 mm, 200.66 mm): Symbol SW44 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(60.96 mm, 210.82 mm): Symbol D43 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(162.56 mm, 149.86 mm): Symbol SW34 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(182.88 mm, 124.46 mm): Symbol SW28 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(121.92 mm, 185.42 mm): Symbol D39 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(101.60 mm, 200.66 mm): Symbol SW45 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(142.24 mm, 175.26 mm): Symbol SW40 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(81.28 mm, 210.82 mm): Symbol D44 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(182.88 mm, 134.62 mm): Symbol D28 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(162.56 mm, 160.02 mm): Symbol D34 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(142.24 mm, 185.42 mm): Symbol D40 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(101.60 mm, 210.82 mm): Symbol D45 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(60.96 mm, 226.06 mm): Symbol SW50 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(121.92 mm, 200.66 mm): Symbol SW46 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(223.52 mm, 73.66 mm): Symbol R1 [R]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(182.88 mm, 149.86 mm): Symbol SW35 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(162.56 mm, 175.26 mm): Symbol SW41 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(81.28 mm, 226.06 mm): Symbol SW51 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(182.88 mm, 160.02 mm): Symbol D35 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(121.92 mm, 210.82 mm): Symbol D46 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(60.96 mm, 236.22 mm): Symbol D50 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(142.24 mm, 200.66 mm): Symbol SW47 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(162.56 mm, 185.42 mm): Symbol D41 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(101.60 mm, 226.06 mm): Symbol SW52 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(81.28 mm, 236.22 mm): Symbol D51 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(182.88 mm, 175.26 mm): Symbol SW42 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(142.24 mm, 210.82 mm): Symbol D47 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(121.92 mm, 226.06 mm): Symbol SW53 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(101.60 mm, 236.22 mm): Symbol D52 [D_Small]
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(248.92 mm, 68.58 mm): Label '3V3'
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(162.56 mm, 200.66 mm): Symbol SW48 [SW_Push]
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(248.92 mm, 76.20 mm): Label 'AUX_GPIO0'
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(182.88 mm, 185.42 mm): Symbol D42 [D_Small]
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(248.92 mm, 78.74 mm): Label 'AUX_GPIO1'
+[lib_symbol_issues]: The symbol library 'Connector_Generic' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Connector_Generic.kicad_sym'
+    ; warning
+    @(254.00 mm, 60.96 mm): Symbol J1 [Conn_01x26]
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(248.92 mm, 81.28 mm): Label 'AUX_GPIO2'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(248.92 mm, 83.82 mm): Label 'AUX_ADC'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(248.92 mm, 86.36 mm): Label 'RSVD_0'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(248.92 mm, 88.90 mm): Label 'RSVD_1'
+[isolated_pin_label]: Label connected to only one pin
+    ; warning
+    @(248.92 mm, 91.44 mm): Label 'RSVD_2'
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(121.92 mm, 236.22 mm): Symbol D53 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(162.56 mm, 210.82 mm): Symbol D48 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(142.24 mm, 226.06 mm): Symbol SW54 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(182.88 mm, 200.66 mm): Symbol SW49 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(142.24 mm, 236.22 mm): Symbol D54 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(162.56 mm, 226.06 mm): Symbol SW55 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(182.88 mm, 210.82 mm): Symbol D49 [D_Small]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(162.56 mm, 236.22 mm): Symbol D55 [D_Small]
+[lib_symbol_issues]: The symbol library 'Switch' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Switch.kicad_sym'
+    ; warning
+    @(182.88 mm, 226.06 mm): Symbol SW56 [SW_Push]
+[lib_symbol_issues]: The symbol library 'Device' was not found at '/tmp/.mount_kicadremp1758307683651739677/share/kicad/symbols//Device.kicad_sym'
+    ; warning
+    @(182.88 mm, 236.22 mm): Symbol D56 [D_Small]
+
+ ** ERC messages: 119  Errors 0  Warnings 119
+
+ ** Ignored checks:
+    - Global label only appears once in the schematic
+    - Four connection points are joined together
+    - SPICE model issue
+    - Assigned footprint doesn't match footprint filters
